@@ -159,13 +159,14 @@ export async function POST(request:Request){
     }
 
     const invoiceId=typeof invoice.id==="string"?invoice.id:"";
+    const invoiceAmount=parseInteger(invoice.amount);
+    const invoiceReference=typeof invoice.ref==="string"?invoice.ref:"";
     const checkoutUrl=providerCheckoutUrl(invoice.pay_url);
     const invoiceStatus=typeof invoice.status==="string"?invoice.status:"";
-    if(!invoiceId||invoiceId.length>160||!checkoutUrl||invoiceStatus!=="pending"){
-      return NextResponse.json({error:"Respons tagihan gateway tidak valid."},{status:502});
-    }
-    if(typeof invoice.ref==="string"&&invoice.ref!==paymentIntentId){
-      return NextResponse.json({error:"Referensi tagihan gateway tidak cocok."},{status:502});
+    if(!invoiceId||invoiceId.length>160||!checkoutUrl||invoiceStatus!=="pending"
+      ||invoiceAmount!==amount||invoiceReference!==paymentIntentId
+      ||typeof invoice.sandbox!=="boolean"){
+      return NextResponse.json({error:"Respons tagihan gateway tidak cocok dengan permintaan."},{status:502});
     }
 
     const expiresAt=typeof invoice.expires_at==="string"&&!Number.isNaN(Date.parse(invoice.expires_at))

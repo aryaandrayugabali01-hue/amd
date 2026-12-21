@@ -5,14 +5,12 @@ import { usePathname } from "next/navigation";
 
 const items = [
   { href: "/", label: "Beranda", icon: "⌂" },
-  { href: "/investasi", label: "Investasi", icon: "◈" },
   { href: "/aktivitas", label: "Aktivitas", icon: "↗" },
   { href: "/profil", label: "Profil", icon: "◉" },
 ];
 
 export function BottomNavigation() {
   const pathname = usePathname();
-
   return (
     <nav className="bottom-navigation" aria-label="Navigasi utama">
       {items.map((item) => {

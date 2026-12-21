@@ -8,7 +8,9 @@ Fondasi frontend aplikasi AMD Quantum untuk domain `amd-quantum.my.id`.
 - Pada layar desktop, preview aplikasi tetap ditampilkan sebagai kanvas ponsel terpusat. Tidak dibuat dashboard desktop atau layout multi-kolom desktop.
 - **FinVault Dashboard** menjadi referensi utama visual dashboard keuangan: hierarki saldo/overview, ringkasan pemasukan dan pengeluaran, grafik arus kas, kategori, kartu informasi, dan daftar transaksi.
 - FinVault hanya menjadi referensi visual dan pola penyajian informasi. Mock data, klaim AI, hasil prediksi, dan simulasi aksi dari repo referensi tidak dianggap sebagai data atau fitur AMD Quantum.
-- Identitas merek, warna final, mata uang, definisi saldo, serta daftar modul final AMD Quantum belum ditetapkan dalam repo.
+- Brand aplikasi ditetapkan sebagai **AMD Quantum** melalui satu sumber konfigurasi di `src/config/brand.ts`.
+- Palet dominan ditetapkan: navy `#001F3F`, silver `#C0C7D1`, dan neon cyan `#00E5FF`; token global berada di `src/styles/theme.css`.
+- Mata uang, satuan saldo, dan daftar modul final AMD Quantum belum ditetapkan dalam repo.
 
 ## Pola arsitektur
 
@@ -68,7 +70,36 @@ Struktur halaman dan nama modul di atas adalah kerangka awal. Modul yang tidak s
 3. Service layer menjadi satu-satunya lapisan yang mengakses API. `base.ts` menangani konfigurasi request, serialisasi, parsing respons, dan normalisasi error.
 4. Types mendefinisikan kontrak request/response. Perubahan kontrak backend dilakukan pada service/types, bukan disebar ke komponen.
 5. Mock adapter, bila diperlukan untuk preview UI, ditempatkan terpisah di `mocks/` dan tidak boleh disamarkan sebagai transaksi atau saldo produksi.
+6. Simulasi kenaikan saldo hanya untuk preview/demo, wajib menampilkan label `SIMULASI DEMO`, dan tidak boleh terhubung ke akun atau ledger produksi.
 6. Semua tindakan yang mengubah saldo atau transaksi harus menunggu kontrak backend, validasi server, dan mekanisme otorisasi yang resmi.
+
+## Brand dan tema visual
+
+- Nama brand antarmuka: **AMD Quantum**. Komponen mengambil nama dari `src/config/brand.ts`.
+- Warna utama: navy `#001F3F`.
+- Aksen silver: `#C0C7D1`.
+- Aksen neon cyan: `#00E5FF`.
+- Token CSS disediakan di `src/styles/theme.css`; stylesheet aplikasi global harus mengimpornya saat scaffold Next.js dibuat.
+
+## Simulator saldo demo
+
+File `src/features/demo/demo-balance-simulator.ts` menyediakan simulator lokal:
+- Setiap 5 detik menambahkan bilangan acak integer 10–100 ke saldo demo.
+- Tidak memakai API harga pasar, tidak menyimpan saldo, dan tidak menulis ledger.
+- Setiap update membawa mode `SIMULATED_DEMO` dan label `SIMULASI DEMO`.
+- Fungsi mengembalikan callback untuk menghentikan timer.
+- Output hanya boleh ditampilkan sebagai simulasi, bukan profit nyata, saldo tersedia, atau dana yang dapat ditarik.
+
+Contoh pemakaian pada komponen client:
+
+```ts
+const stop = startDemoBalanceSimulation(demoBalance, (update) => {
+  setDemoBalance(update.balance);
+  setDemoLabel(update.label);
+});
+
+// Panggil stop saat komponen dilepas.
+```
 
 ## Prinsip UI mobile
 
@@ -82,7 +113,7 @@ Struktur halaman dan nama modul di atas adalah kerangka awal. Modul yang tidak s
 
 ## Batas fakta dan hal yang belum diketahui
 
-**Sudah dipastikan dari repo:** repository masih berupa fondasi kosong dengan README saja. Belum ada `package.json`, aplikasi frontend, service, API client, atau pengujian.
+**Sudah dipastikan dari repo:** belum ada `package.json`, halaman aplikasi, service API, atau pengujian. Fondasi konfigurasi brand, token tema, dan simulator saldo demo sudah ditambahkan sebagai source module; aplikasi belum dapat dijalankan sampai scaffold frontend tersedia.
 
 **Belum diketahui:** tujuan operasional lengkap AMD Quantum, backend dan base URL API, skema akun dan saldo, jenis transaksi, autentikasi, role/permission, sumber kurs/harga, aturan perhitungan keuangan, penyimpanan data, dan target deployment. Semua hal tersebut harus mengikuti kontrak proyek yang sah ketika tersedia.
 

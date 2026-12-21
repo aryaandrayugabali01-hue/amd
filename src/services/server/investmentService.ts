@@ -134,6 +134,16 @@ export async function createSubscriptionRequest(input: {
   `);
   if (!profiles[0]) throw new Error("RISK_PROFILE_REQUIRED");
 
+  const riskOrder: Record<string, number> = { conservative: 1, moderate: 2, aggressive: 3 };
+  const productRiskRows = await queryRows<{ riskLevel: string }>(sql`
+    SELECT risk_level AS "riskLevel" FROM investment_products WHERE id = ${input.productId} LIMIT 1
+  `);
+  const productRisk = productRiskRows[0]?.riskLevel;
+  const productRiskOrder: Record<string, number> = { low: 1, moderate: 2, high: 3 };
+  if (!productRisk || productRiskOrder[productRisk] > riskOrder[profiles[0].riskTolerance]) {
+    throw new Error("RISK_MISMATCH");
+  }
+
   const id = randomUUID();
   const rows = await queryRows<{ id: string; status: string }>(sql`
     INSERT INTO investment_subscriptions (

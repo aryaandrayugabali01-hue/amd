@@ -4,7 +4,11 @@ Aplikasi dashboard keuangan mobile-first untuk domain `amd-quantum.my.id`.
 
 ## Menjalankan aplikasi
 
-Persyaratan: Node.js yang kompatibel dengan Next.js 16 dan npm.
+Persyaratan: Node.js 22 atau lebih baru dan npm.
+
+1. Salin `.env.example` menjadi `.env.local`.
+2. Isi `DATABASE_URL` dari database Neon AMD Quantum dan buat `SESSION_SECRET` acak minimal 32 byte.
+3. Jalankan:
 
 ```bash
 npm install
@@ -13,7 +17,7 @@ npm run dev
 
 Buka `http://localhost:3000`.
 
-Pemeriksaan produksi:
+Pemeriksaan:
 
 ```bash
 npm run typecheck
@@ -21,39 +25,74 @@ npm run build
 npm start
 ```
 
-## Arah produk dan tampilan
+## Database
 
-- Brand: **AMD Quantum**.
-- Aplikasi hanya dirancang untuk layar ponsel (320–480 CSS px). Pada layar desktop, tampilan tetap berupa kanvas ponsel terpusat.
-- FinVault Dashboard menjadi referensi visual utama: kartu saldo, ringkasan, grafik, dan daftar aktivitas.
-- Palet warna: navy `#001F3F`, silver `#C0C7D1`, neon cyan `#00E5FF`.
+Database PostgreSQL AMD Quantum tersimpan pada project Neon tersendiri:
+- Project: `AMD Quantum`
+- Project ID: `twilight-unit-26412198`
+- Database: `amd_quantum`
+- Branch: `main`
+- Region: `aws-ap-southeast-1`
+- PostgreSQL: 17
+
+Skema ada pada `database/migrations/0001_initial_finance.sql` dan sudah diterapkan:
+- `app_users`: akun dan password hash.
+- `app_sessions`: sesi server-side, token hanya disimpan dalam bentuk hash.
+- `auth_rate_limits`: pembatas percobaan login dan pendaftaran.
+- `finance_transactions`: catatan pemasukan/pengeluaran yang dimiliki per akun.
+
+## Autentikasi
+
+Endpoint:
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `GET /api/auth/me`
+
+Password di-hash dengan Node.js scrypt. Sesi memakai token acak, hash token disimpan di PostgreSQL, dan browser menerima cookie HttpOnly, SameSite=Lax. Pendaftaran dan login memiliki pembatas percobaan. Operasi mutasi memeriksa Origin dan Content-Type JSON.
+
+## Backend keuangan
+
+Endpoint:
+- `GET /api/finance/summary`
+- `GET /api/finance/transactions`
+- `POST /api/finance/transactions`
+
+Catatan memakai unit rupiah integer dan setiap transaksi terikat pada user yang sedang login. Ringkasan saldo dihitung dari total pemasukan dikurangi total pengeluaran. Kunci idempotensi mencegah request yang sama tercatat dua kali.
+
+**Definisi produk tahap ini:** buku kas pribadi. Catatan pemasukan/pengeluaran tidak memindahkan uang, tidak tersambung dengan rekening bank, bukan deposit/withdrawal, dan bukan bukti dana tersedia.
+
+## Simulator demo
+
+Halaman simulasi dipisah ke `/demo`. Simulator hanya aktif di halaman demo, tidak dijalankan pada dashboard akun, tidak memanggil API pasar, dan tidak menulis transaksi ke PostgreSQL.
+
+## Tampilan
+
+- Brand: AMD Quantum.
+- Mobile-only: satu kolom, lebar fokus 320–480 CSS px.
+- Warna: navy `#001F3F`, silver `#C0C7D1`, neon cyan `#00E5FF`.
 - Navigasi bawah: Beranda, Aktivitas, Profil.
-- Rupiah digunakan untuk nominal fixture demo. Mata uang dan kontrak backend produksi masih perlu dikonfirmasi dari spesifikasi produk.
 
-## Arsitektur
+## Environment
 
-- Next.js App Router + React + TypeScript.
-- Redux Toolkit dan React Redux untuk state lintas layar.
-- `src/services/` menjadi batas service layer.
-- `src/features/` menampung modul per fitur.
-- `src/store/` mengelola state aplikasi.
-- `src/components/layout/` berisi shell dan navigasi mobile.
-- CSS native digunakan agar konfigurasi dan dependensi tetap sederhana.
+`.env.example` memuat nama variabel yang diperlukan. Jangan memasukkan nilai rahasia ke repository.
 
-## Simulator saldo
+Di hosting, atur:
+- `DATABASE_URL`: connection string PostgreSQL Neon untuk database `amd_quantum`.
+- `SESSION_SECRET`: nilai acak rahasia minimal 32 byte.
 
-File `src/features/demo/demo-balance-simulator.ts` dihubungkan ke Redux melalui `src/services/demoBalanceService.ts` dan `src/store/Providers.tsx`.
+Contoh membuat secret:
 
-- Saldo awal fixture: Rp12.450.000.
-- Setiap 5 detik simulator menambahkan angka acak integer Rp10–Rp100.
-- Tidak ada API harga pasar.
-- Aktivitas dicatat di Redux selama sesi aplikasi dan tidak disimpan sebagai transaksi permanen.
-- UI selalu menandai angka dengan label **SIMULASI DEMO**.
+```bash
+openssl rand -hex 32
+```
 
-**Peringatan:** saldo dan kenaikan adalah data fiktif untuk pengujian antarmuka. Bukan profit investasi, bukan saldo riil, tidak dapat ditarik, dan tidak terhubung dengan ledger produksi.
+Domain custom `amd-quantum.my.id` akan disambungkan setelah penyiapan aplikasi dan backend selesai.
 
-## Status integrasi
+## Hal yang belum tersedia
 
-Sudah tersedia: shell mobile, halaman dashboard, aktivitas, profil pratinjau, palet brand, Redux store, service simulator, dan navigasi bawah.
-
-Belum tersedia: autentikasi, backend/API keuangan, penyimpanan database, transaksi deposit/withdrawal, data pasar, pengaturan akun produksi, serta deployment domain. Semua kontrak tersebut belum diketahui dan tidak dibuat-buat dalam frontend demo.
+- Verifikasi email dan pemulihan kata sandi karena provider email belum ditentukan.
+- MFA dan pengelolaan perangkat/sesi dari UI.
+- Integrasi rekening bank, payment gateway, deposit/withdrawal, dan rekonsiliasi.
+- Peran admin dan moderasi akun.
+- Deployment production dan domain custom.

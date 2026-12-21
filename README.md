@@ -130,3 +130,26 @@ Domain custom `amd-quantum.my.id` akan dihubungkan setelah konfigurasi hosting, 
 - Deployment production dan domain custom.
 
 Produk aktual tidak ditampilkan sampai melalui proses pengisian data dan persetujuan. Contoh demo tidak dapat dibeli atau disubscribe.
+
+
+## Admin operations
+
+Panel Admin tersedia pada `/admin` untuk akun dengan role database `admin`.
+
+- Review deposit dan withdrawal: pending, approve/reject, catatan pemeriksaan, dan audit trail.
+- Kontrol akun user: daftar hingga 300 akun terbaru, aktifkan/nonaktifkan akses, dan cabut sesi aktif saat akun dinonaktifkan.
+- Admin hanya dapat mengelola pengguna dengan role `user`; akun Admin lain tidak ditampilkan/dikelola melalui menu user.
+
+### Migrasi dan pemberian role Admin
+
+1. Jalankan `database/migrations/0004_admin_roles_and_cash_review.sql` pada database AMD Quantum.
+2. Daftarkan akun yang akan dijadikan Admin melalui halaman pendaftaran biasa.
+3. Jalankan perintah pada lingkungan server/administrasi yang memiliki `DATABASE_URL`:
+
+```bash
+npm run admin:grant -- admin@example.com
+```
+
+Ganti alamat contoh dengan email akun yang sudah terdaftar. Role diberikan melalui database; tidak ada password default atau kredensial Admin yang ditanam di repository.
+
+Persetujuan permintaan dana tidak sama dengan settlement. Status `approved` belum memposting ledger atau mengubah saldo. Settlement memerlukan verifikasi penerimaan/pembayaran aktual dan pencatatan double-entry yang terpisah.

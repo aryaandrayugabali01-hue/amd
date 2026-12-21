@@ -4,7 +4,6 @@ import { isSameOriginJsonRequest, jsonError, readJsonObject } from "@/lib/server
 import { consumeRateLimit } from "@/lib/server/rate-limit";
 import { assertServerSecrets, burnPasswordCheck, verifyPassword } from "@/lib/server/security";
 import { createUserSession } from "@/lib/server/session";
-import { grantAllowlistedAdminRole } from "@/lib/server/admin";
 
 export const runtime = "nodejs";
 
@@ -14,6 +13,7 @@ interface LoginRow extends Record<string, unknown> {
   displayName: string;
   password_hash: string;
   is_active: boolean;
+  role: "user" | "admin";
 }
 
 export async function POST(request: Request) {
@@ -37,7 +37,13 @@ export async function POST(request: Request) {
 
     const sql = getDb();
     const rows = await queryRows<LoginRow>(sql`
-      SELECT id, email, display_name AS "displayName", password_hash, is_active
+      SELECT
+        id,
+        email,
+        display_name AS "displayName",
+        password_hash,
+        is_active,
+        role
       FROM app_users
       WHERE normalized_email = ${normalizedEmail}
       LIMIT 1
@@ -54,10 +60,14 @@ export async function POST(request: Request) {
       return jsonError("Email atau kata sandi salah.", 401);
     }
 
-    await grantAllowlistedAdminRole(user.id,user.email);
     await createUserSession(user.id);
     return NextResponse.json({
-      user: { id: user.id, email: user.email, displayName: user.displayName },
+      user: {
+        id: user.id,
+        email: user.email,
+        displayName: user.displayName,
+        role: user.role,
+      },
     });
   } catch (error) {
     console.error("Login failed", error);

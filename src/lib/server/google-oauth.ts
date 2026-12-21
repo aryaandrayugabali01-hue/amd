@@ -29,8 +29,10 @@ export async function verifyGoogleIdToken(idToken:string,expectedNonce:string):P
   if(typeof payload.sub!=="string"||!payload.sub) throw new Error("GOOGLE_SUB_MISSING");
   if(typeof payload.nonce!=="string"||payload.nonce!==expectedNonce) throw new Error("GOOGLE_NONCE_INVALID");
   if(typeof payload.email!=="string"||!payload.email_verified) throw new Error("GOOGLE_EMAIL_NOT_VERIFIED");
-  const name=typeof payload.name==="string"&&payload.name.trim()?payload.name.trim():payload.email.split("@")[0];
-  return {sub:payload.sub,email:payload.email.trim(),name,emailVerified:true};
+  const email=payload.email.trim();
+  if(email.length<3||email.length>254||!/^\\S+@\\S+\\.\\S+$/.test(email)) throw new Error("GOOGLE_EMAIL_INVALID");
+  const name=(typeof payload.name==="string"&&payload.name.trim()?payload.name.trim():email.split("@")[0]).slice(0,100);
+  return {sub:payload.sub,email,name,emailVerified:true};
 }
 
 interface UserRow extends Record<string,unknown>{

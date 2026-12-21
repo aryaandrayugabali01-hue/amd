@@ -5,7 +5,6 @@ import { isSameOriginJsonRequest, jsonError, readJsonObject } from "@/lib/server
 import { consumeRateLimit } from "@/lib/server/rate-limit";
 import { assertServerSecrets, hashPassword } from "@/lib/server/security";
 import { createUserSession } from "@/lib/server/session";
-import { grantAllowlistedAdminRole } from "@/lib/server/admin";
 
 export const runtime = "nodejs";
 
@@ -53,7 +52,6 @@ export async function POST(request: Request) {
     const user = rows[0];
     if (!user) return jsonError("Akun tidak dapat dibuat.", 500);
 
-    await grantAllowlistedAdminRole(user.id,user.email);
     await createUserSession(user.id);
     return NextResponse.json({ user, emailVerified: false }, { status: 201 });
   } catch (error) {

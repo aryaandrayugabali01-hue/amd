@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Providers } from "@/store/Providers";
-import "./globals.css";
 import "../styles/theme.css";
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: "AMD Quantum",

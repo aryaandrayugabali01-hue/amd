@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect,useState, type FormEvent } from "react";
 
 type AuthMode = "login" | "register";
 
@@ -15,6 +15,20 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [error, setError] = useState("");
 
   const isRegister = mode === "register";
+
+  useEffect(()=>{
+    const code=new URLSearchParams(window.location.search).get("error");
+    const messages:Record<string,string>={
+      google_not_configured:"Google login belum dikonfigurasi di server.",
+      google_cancelled:"Proses login Google dibatalkan.",
+      google_state_invalid:"Sesi Google tidak valid. Silakan ulangi.",
+      google_token_exchange_failed:"Google tidak dapat menyelesaikan proses login.",
+      google_identity_invalid:"Identitas Google tidak dapat diverifikasi.",
+      account_disabled:"Akun ini sedang dinonaktifkan. Hubungi admin.",
+      google_auth_failed:"Login Google gagal. Silakan coba kembali."
+    };
+    if(code&&messages[code])setError(messages[code]);
+  },[]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,6 +80,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             ? "Buat akun pribadi untuk menyimpan catatan pemasukan dan pengeluaran."
             : "Masuk untuk melihat saldo tercatat dan aktivitas keuangan Anda."}
         </p>
+
+        <a className="google-auth-button" href="/api/auth/google">
+          <span className="google-g-mark" aria-hidden="true">G</span>
+          {isRegister ? "Daftar dengan Google" : "Masuk dengan Google"}
+        </a>
+        <div className="auth-divider"><span>atau dengan email</span></div>
 
         <form className="auth-form" onSubmit={handleSubmit}>
           {isRegister && (
@@ -127,7 +147,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       </section>
 
       <p className="auth-footnote">
-        Data keuangan disimpan sebagai catatan pribadi. Fitur ini bukan rekening bank atau layanan investasi.
+        Identitas Google diverifikasi di server sebelum akun dibuat atau dihubungkan.
       </p>
     </div>
   );

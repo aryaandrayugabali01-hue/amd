@@ -42,12 +42,27 @@ jobs:
             sleep 1
           done
 
+          for path in /api/investments/products /api/investments/demo; do
+            status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
+            if [ "$status" != "200" ]; then
+              echo "Expected HTTP 200 for public catalogue $path, received $status"
+              cat /tmp/amd-quantum-next.log
+              exit 1
+            fi
+          done
+
+          DEMO_BODY=$(curl --silent http://127.0.0.1:3000/api/investments/demo)
+          echo "$DEMO_BODY" | grep -q "CONTOH DEMO" || {
+            echo "Demo data must carry CONTOH DEMO label"
+            exit 1
+          }
+
           if [ "$READY" -ne 1 ]; then
             cat /tmp/amd-quantum-next.log
             exit 1
           fi
 
-          for path in / /masuk /daftar /aktivitas /profil /demo; do
+          for path in / /masuk /daftar /aktivitas /profil /demo /investasi /profil-risiko /dana; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
             if [ "$status" != "200" ]; then
               echo "Expected HTTP 200 for $path, received $status"
@@ -56,7 +71,7 @@ jobs:
             fi
           done
 
-          for path in /api/auth/me /api/finance/summary /api/finance/transactions; do
+          for path in /api/auth/me /api/finance/summary /api/finance/transactions /api/investments/profile /api/investments/portfolio /api/cash-movements; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
             if [ "$status" != "401" ]; then
               echo "Expected unauthenticated API guard HTTP 401 for $path, received $status"

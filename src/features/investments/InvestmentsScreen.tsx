@@ -31,7 +31,7 @@ interface PortfolioHolding {
   currentValue:string|null;valuationDate:string|null;activatedAt:string|null;
 }
 interface Portfolio {
-  currency:string;investedAmount:string;currentValue:string|null;
+  currency:string;investedAmount:string;currentValue:string|null;unrealizedProfit:string|null;
   unvaluedPositions:number;holdings:PortfolioHolding[];
 }
 const riskLabel:Record<string,string>={low:"Rendah",moderate:"Sedang",high:"Tinggi"};
@@ -45,6 +45,7 @@ export function InvestmentsScreen(){
  const [demo,setDemo]=useState<DemoPayload|null>(null);
  const [portfolio,setPortfolio]=useState<Portfolio|null>(null);
  const [portfolioGuest,setPortfolioGuest]=useState(false);
+ const [portfolioError,setPortfolioError]=useState("");
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const [activeProductId,setActiveProductId]=useState("");
@@ -74,6 +75,7 @@ export function InvestmentsScreen(){
       setDemo(demoPayload as DemoPayload);
       setPortfolio(portfolioPayload);
       setPortfolioGuest(guest);
+      if(!guest&&!portfolioResponse.ok)setPortfolioError("Portofolio aktual belum dapat dimuat.");
     }
   }).catch((err)=>{if(active)setError(err instanceof Error?err.message:"Terjadi kesalahan.");})
    .finally(()=>{if(active)setLoading(false);});
@@ -127,10 +129,12 @@ export function InvestmentsScreen(){
       <p>Investasi dan valuasi hanya ditampilkan untuk akun yang bersangkutan.</p>
       <Link href="/masuk" className="outline-link">Masuk</Link>
     </div>
+    :portfolioError?<div className="inline-error" role="alert">{portfolioError}</div>
     :portfolio?<>
       <div className="portfolio-summary-card">
        <div><span>Modal posisi aktif</span><strong>{formatIDR(portfolio.investedAmount)}</strong></div>
        <div><span>Nilai valuasi terakhir</span><strong>{portfolio.currentValue===null?"Menunggu valuasi":formatIDR(portfolio.currentValue)}</strong></div>
+       <div><span>Perubahan belum terealisasi</span><strong className={portfolio.unrealizedProfit===null?"":Number(portfolio.unrealizedProfit)>=0?"positive-value":"negative-value"}>{portfolio.unrealizedProfit===null?"Menunggu valuasi":(Number(portfolio.unrealizedProfit)>0?"+":"")+formatIDR(portfolio.unrealizedProfit)}</strong></div>
        {portfolio.unvaluedPositions>0&&<p>{portfolio.unvaluedPositions} posisi belum memiliki valuasi yang disetujui.</p>}
       </div>
       {portfolio.holdings.length>0?<div className="activity-card portfolio-holdings">

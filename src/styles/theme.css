@@ -1,0 +1,45 @@
+:root {
+  color-scheme: dark;
+
+  --amd-navy: #001f3f;
+  --amd-navy-deep: #061426;
+  --amd-navy-surface: #092744;
+  --amd-navy-elevated: #0d3456;
+
+  --amd-silver: #c0c7d1;
+  --amd-silver-bright: #e8edf3;
+  --amd-silver-muted: #91a0b2;
+  --amd-neon-cyan: #00e5ff;
+
+  --amd-text-primary: #f4f7fb;
+  --amd-text-secondary: #b8c5d4;
+  --amd-border: rgb(192 199 209 / 18%);
+  --amd-focus-ring: #00e5ff;
+  --amd-success: #55e6b0;
+  --amd-danger: #ff7185;
+}
+
+/*
+ * Import this file from the application's global stylesheet.
+ * Components should consume these tokens rather than defining brand colors
+ * independently, keeping the mobile UI visually consistent.
+ */
+html {
+  background: var(--amd-navy-deep);
+  color: var(--amd-text-primary);
+}
+
+body {
+  background: var(--amd-navy-deep);
+  color: var(--amd-text-primary);
+}
+
+::selection {
+  background: var(--amd-neon-cyan);
+  color: var(--amd-navy);
+}
+
+:focus-visible {
+  outline: 2px solid var(--amd-focus-ring);
+  outline-offset: 3px;
+}

@@ -56,7 +56,21 @@ jobs:
             exit 1
           fi
 
-          for path in / /masuk /daftar /aktivitas /profil /demo /investasi /profil-risiko /dana; do
+          status=$(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/investasi)
+          if [ "$status" != "307" ]; then
+            echo "Expected HTTP 307 for legacy /investasi route, received $status"
+            cat /tmp/amd-quantum-next.log
+            exit 1
+          fi
+
+          status=$(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/admin)
+          if [ "$status" != "307" ]; then
+            echo "Expected HTTP 307 for unauthenticated /admin route, received $status"
+            cat /tmp/amd-quantum-next.log
+            exit 1
+          fi
+
+          for path in / /masuk /daftar /aktivitas /profil /demo /profil-risiko /dana; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
             if [ "$status" != "200" ]; then
               echo "Expected HTTP 200 for $path, received $status"

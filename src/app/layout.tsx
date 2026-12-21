@@ -1,0 +1,32 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import { Providers } from "@/store/Providers";
+import "./globals.css";
+import "../styles/theme.css";
+
+export const metadata: Metadata = {
+  title: "AMD Quantum",
+  description: "AMD Quantum mobile finance dashboard demo.",
+  applicationName: "AMD Quantum",
+  appleWebApp: {
+    capable: true,
+    title: "AMD Quantum",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#001f3f",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="id">
+      <body>
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}

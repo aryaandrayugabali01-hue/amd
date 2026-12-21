@@ -1,60 +1,88 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import { formatDemoTime, formatIDR } from "@/lib/format";
-import { useAppSelector } from "@/store/hooks";
+import { formatDate, formatIDR } from "@/lib/format";
+
+interface FinanceTransaction {
+  id: string;
+  direction: "income" | "expense";
+  amount: string;
+  title: string;
+  category: string;
+  notes: string | null;
+  occurredAt: string;
+}
 
 export function TransactionsScreen() {
-  const transactions = useAppSelector((state) => state.demoBalance.transactions);
+  const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [guest, setGuest] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const response = await fetch("/api/finance/transactions?limit=100", { cache: "no-store" });
+        if (response.status === 401) {
+          if (active) setGuest(true);
+          return;
+        }
+        if (!response.ok) throw new Error("Riwayat transaksi belum tersedia.");
+        const payload = await response.json();
+        if (active) setTransactions(payload.transactions as FinanceTransaction[]);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
 
   return (
     <AppShell>
       <section className="page-heading-block">
-        <p className="eyebrow">CATATAN LOKAL</p>
-        <h1>Aktivitas <span>simulasi</span></h1>
-        <p>Riwayat perubahan saldo demo pada perangkat ini.</p>
+        <p className="eyebrow">CATATAN PRIBADI</p>
+        <h1>Aktivitas <span>keuangan</span></h1>
+        <p>Riwayat pemasukan dan pengeluaran akun Anda.</p>
       </section>
 
-      <section className="activity-summary-card">
-        <div>
-          <span className="summary-card-label">TOTAL UPDATE</span>
-          <strong>{transactions.length}</strong>
+      {guest ? (
+        <div className="activity-card empty-activity large-empty">
+          <strong>Masuk untuk melihat transaksi</strong>
+          <p>Catatan keuangan tersimpan secara terpisah untuk setiap akun.</p>
+          <Link href="/masuk" className="outline-link">Masuk ke AMD Quantum</Link>
         </div>
-        <div className="summary-card-symbol">↗</div>
-        <p>Setiap catatan merupakan hasil angka acak dari simulator lokal setiap 5 detik.</p>
-      </section>
-
-      <section className="content-section transactions-section">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">HISTORY</p>
-            <h2>Riwayat terbaru</h2>
-          </div>
-          <span className="chart-tag">DEMO</span>
-        </div>
-
-        <div className="activity-card full-activity-card">
-          {transactions.length > 0 ? transactions.map((item) => (
-            <div className="activity-row" key={item.id}>
-              <div className="activity-icon">↗</div>
-              <div className="activity-description">
-                <strong>Penambahan simulasi</strong>
-                <span>{formatDemoTime(item.createdAt)} · Lokal</span>
-              </div>
-              <strong className="activity-amount">+{formatIDR(item.increment)}</strong>
+      ) : loading ? (
+        <div className="loading-panel"><span className="loading-spinner" />Memuat transaksi...</div>
+      ) : error ? (
+        <div className="inline-error" role="alert">{error}</div>
+      ) : (
+        <>
+          <section className="activity-summary-card">
+            <div><span className="summary-card-label">TOTAL CATATAN</span><strong>{transactions.length}</strong></div>
+            <div className="summary-card-symbol">◷</div>
+            <p>Catatan ini berasal dari input akun dan disimpan di backend.</p>
+          </section>
+          <section className="content-section transactions-section">
+            <div className="section-heading"><div><p className="eyebrow">HISTORY</p><h2>Semua transaksi</h2></div><span className="chart-tag">IDR</span></div>
+            <div className="activity-card full-activity-card">
+              {transactions.length > 0 ? transactions.map((item) => (
+                <div className="activity-row" key={item.id}>
+                  <div className={item.direction === "income" ? "activity-icon" : "activity-icon expense-icon"}>{item.direction === "income" ? "↗" : "↘"}</div>
+                  <div className="activity-description"><strong>{item.title}</strong><span>{item.category} · {formatDate(item.occurredAt)}</span></div>
+                  <strong className={item.direction === "income" ? "activity-amount" : "activity-amount expense-amount"}>{item.direction === "income" ? "+" : "−"}{formatIDR(item.amount)}</strong>
+                </div>
+              )) : <div className="empty-activity large-empty"><span className="empty-activity-icon">◷</span><strong>Belum ada transaksi</strong><p>Tambahkan catatan dari dashboard.</p><Link href="/" className="outline-link">Kembali ke dashboard</Link></div>}
             </div>
-          )) : (
-            <div className="empty-activity large-empty">
-              <span className="empty-activity-icon">◷</span>
-              <strong>Belum ada aktivitas</strong>
-              <p>Catatan pertama akan muncul otomatis setelah simulator berjalan.</p>
-              <Link href="/" className="outline-link">Kembali ke dashboard</Link>
-            </div>
-          )}
-        </div>
-      </section>
-      <p className="bottom-disclaimer">Riwayat ini hanya tersimpan di state aplikasi selama sesi berjalan dan bukan mutasi rekening atau ledger produksi.</p>
+          </section>
+        </>
+      )}
+      <p className="bottom-disclaimer">Riwayat ini adalah catatan pembukuan pribadi, bukan mutasi rekening bank.</p>
     </AppShell>
   );
 }

@@ -16,14 +16,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="connection-indicator">
             <span className="connection-dot" />
-            DEMO
+            PRIVATE
           </div>
         </header>
-
-        <div className="demo-notice" role="status">
-          <span className="demo-notice-dot" />
-          <span><strong>SIMULASI DEMO</strong> · Semua angka adalah data fiktif.</span>
-        </div>
 
         <main className="app-content">{children}</main>
         <BottomNavigation />

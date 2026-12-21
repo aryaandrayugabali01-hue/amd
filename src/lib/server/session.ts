@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
-import { getDb } from "./db";
+import { getDb, queryRows } from "./db";
 import { createSessionToken, hashSessionToken } from "./security";
 
 export const SESSION_COOKIE_NAME = "amd_q_session";
 export const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 30;
 
-export interface AuthenticatedUser {
+export interface AuthenticatedUser extends Record<string, unknown> {
   id: string;
   email: string;
   displayName: string;
@@ -43,7 +43,7 @@ export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
   if (!token) return null;
 
   const sql = getDb();
-  const rows = await sql`
+  const rows = await queryRows<AuthenticatedUser>(sql`
     SELECT u.id, u.email, u.display_name AS "displayName"
     FROM app_sessions s
     JOIN app_users u ON u.id = s.user_id
@@ -52,9 +52,9 @@ export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
       AND s.expires_at > NOW()
       AND u.is_active = TRUE
     LIMIT 1
-  `;
+  `);
 
-  return (rows[0] as AuthenticatedUser | undefined) ?? null;
+  return rows[0] ?? null;
 }
 
 export async function revokeCurrentSession(): Promise<void> {

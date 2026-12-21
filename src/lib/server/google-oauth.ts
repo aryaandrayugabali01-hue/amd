@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes,randomUUID } from "node:crypto";
 import { createRemoteJWKSet,jwtVerify } from "jose";
 import { getDb,queryRows } from "./db";
 import { hashPassword } from "./security";
@@ -74,7 +74,7 @@ export async function findOrCreateGoogleUser(identity:GoogleIdentity):Promise<Us
     return linked[0];
   }
 
-  const id=crypto.randomUUID();
+  const id=randomUUID();
   const randomPassword= randomBytes(48).toString("base64url");
   const passwordHash=await hashPassword(randomPassword);
   const role=isAllowlistedAdminEmail(identity.email)?"admin":"user";

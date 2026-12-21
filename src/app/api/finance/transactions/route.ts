@@ -1,10 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/server/db";
+import { getDb, queryRows } from "@/lib/server/db";
 import { isSameOriginJsonRequest, jsonError, readJsonObject } from "@/lib/server/http";
 import { getCurrentUser } from "@/lib/server/session";
 
 export const runtime = "nodejs";
+
+interface TransactionRow extends Record<string, unknown> {
+  id: string;
+  direction: "income" | "expense";
+  amount: string;
+  currency: string;
+  title: string;
+  category: string;
+  notes: string | null;
+  occurredAt: string;
+  createdAt: string;
+}
 
 export async function GET(request: Request) {
   try {
@@ -17,22 +29,15 @@ export async function GET(request: Request) {
       : 50;
 
     const sql = getDb();
-    const rows = await sql`
+    const rows = await queryRows<TransactionRow>(sql`
       SELECT
-        id,
-        direction,
-        amount::text AS amount,
-        currency,
-        title,
-        category,
-        notes,
-        occurred_at AS "occurredAt",
-        created_at AS "createdAt"
+        id, direction, amount::text AS amount, currency, title, category, notes,
+        occurred_at AS "occurredAt", created_at AS "createdAt"
       FROM finance_transactions
       WHERE user_id = ${user.id}
       ORDER BY occurred_at DESC, created_at DESC
       LIMIT ${limit}
-    `;
+    `);
 
     return NextResponse.json({ transactions: rows });
   } catch (error) {
@@ -42,9 +47,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!isSameOriginJsonRequest(request)) {
-    return jsonError("Permintaan tidak valid.", 403);
-  }
+  if (!isSameOriginJsonRequest(request)) return jsonError("Permintaan tidak valid.", 403);
 
   try {
     const user = await getCurrentUser();
@@ -77,7 +80,7 @@ export async function POST(request: Request) {
     }
 
     const amount = BigInt(amountText);
-    if (amount <= 0n || amount > 1_000_000_000_000n) {
+    if (amount <= BigInt(0) || amount > BigInt(1_000_000_000_000)) {
       return jsonError("Nominal berada di luar batas yang diizinkan.", 400);
     }
 
@@ -95,7 +98,7 @@ export async function POST(request: Request) {
 
     const sql = getDb();
     const id = randomUUID();
-    const inserted = await sql`
+    const inserted = await queryRows<TransactionRow>(sql`
       INSERT INTO finance_transactions (
         id, user_id, idempotency_key, direction, amount,
         title, category, notes, occurred_at
@@ -108,20 +111,20 @@ export async function POST(request: Request) {
       RETURNING
         id, direction, amount::text AS amount, currency, title, category,
         notes, occurred_at AS "occurredAt", created_at AS "createdAt"
-    `;
+    `);
 
     if (inserted.length > 0) {
       return NextResponse.json({ transaction: inserted[0] }, { status: 201 });
     }
 
-    const existing = await sql`
+    const existing = await queryRows<TransactionRow>(sql`
       SELECT
         id, direction, amount::text AS amount, currency, title, category,
         notes, occurred_at AS "occurredAt", created_at AS "createdAt"
       FROM finance_transactions
       WHERE user_id = ${user.id} AND idempotency_key = ${idempotencyKey}
       LIMIT 1
-    `;
+    `);
     if (existing.length > 0) {
       return NextResponse.json({ transaction: existing[0], duplicate: true });
     }

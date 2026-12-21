@@ -10,6 +10,7 @@ interface User {
   id: string;
   email: string;
   displayName: string;
+  role: "user" | "admin";
 }
 
 export function ProfileScreen() {
@@ -74,6 +75,7 @@ export function ProfileScreen() {
             <div className="settings-row"><div className="settings-row-icon">◈</div><div><strong>Nama aplikasi</strong><span>{BRAND.name}</span></div></div>
             <div className="settings-row"><div className="settings-row-icon">⌘</div><div><strong>Penyimpanan</strong><span>PostgreSQL pribadi per akun</span></div></div>
             <div className="settings-row"><div className="settings-row-icon">▣</div><div><strong>Keamanan sesi</strong><span>Cookie HttpOnly, SameSite Lax</span></div></div>
+            {user.role === "admin" && <Link href="/admin" className="settings-row admin-profile-link"><div className="settings-row-icon">⚙</div><div><strong>Panel admin</strong><span>Kelola penarikan dan akun pengguna</span></div><span className="settings-value">Buka →</span></Link>}
           </section>
           {error && <p className="form-error">{error}</p>}
           <button className="logout-button" onClick={handleLogout} disabled={busy}>{busy ? "Keluar..." : "Keluar dari akun"}</button>

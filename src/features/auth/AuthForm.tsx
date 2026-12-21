@@ -69,17 +69,17 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <div className="brand-mark">AQ</div>
         <div className="brand-copy">
           <strong>AMD Quantum</strong>
-          <span>QUANTUM FINANCE</span>
+          <span>INVESTMENT MARKETPLACE</span>
         </div>
       </div>
 
       <section className="auth-card">
         <p className="eyebrow">{isRegister ? "BUAT AKUN" : "SELAMAT DATANG KEMBALI"}</p>
-        <h1>{isRegister ? "Mulai catatan keuangan" : "Masuk ke akun"}</h1>
+        <h1>{isRegister ? "Buat akun investor" : "Masuk ke AMD Quantum"}</h1>
         <p className="auth-intro">
           {isRegister
-            ? "Buat akun pribadi untuk menyimpan catatan pemasukan dan pengeluaran."
-            : "Masuk untuk melihat saldo tercatat dan aktivitas keuangan Anda."}
+            ? "Daftar untuk melihat produk, valuasi, dan mengelola portofolio Anda."
+            : "Masuk untuk melihat portofolio, subscription, dan aktivitas akun Anda."}
         </p>
 
         <a className="google-auth-button" href="/api/auth/google">

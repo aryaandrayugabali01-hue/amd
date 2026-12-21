@@ -29,6 +29,7 @@ export async function POST(request:Request) {
     if(code==="PRODUCT_NOT_AVAILABLE") return jsonError("Produk tidak tersedia.",404);
     if(code==="BELOW_MINIMUM") return jsonError("Nominal di bawah minimum produk.",400);
     if(code==="RISK_PROFILE_REQUIRED") return jsonError("Lengkapi profil risiko sebelum melanjutkan.",409);
+    if(code==="RISK_MISMATCH") return jsonError("Produk ini melampaui toleransi risiko yang tercatat di profil Anda.",409);
     console.error("Investment subscription request failed",error);
     return jsonError("Permintaan investasi tidak dapat dibuat.",500);
   }

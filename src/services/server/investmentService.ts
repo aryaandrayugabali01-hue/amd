@@ -218,6 +218,7 @@ export async function getInvestorPortfolio(userId: string) {
     currency: "IDR",
     investedAmount: invested.toString(),
     currentValue: valued.length === active.length ? current.toString() : null,
+    unrealizedProfit: valued.length === active.length ? (current - invested).toString() : null,
     unvaluedPositions: active.length - valued.length,
     holdings,
   };

@@ -109,6 +109,7 @@ export async function createSubscriptionRequest(input: {
   productId: string;
   amount: string;
   idempotencyKey: string;
+  productRiskAcknowledged: true;
 }) {
   if (input.productRiskAcknowledged !== true) throw new Error("PRODUCT_RISK_ACK_REQUIRED");
   const sql = getDb();

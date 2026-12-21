@@ -1,3 +1,5 @@
-import { InvestmentsScreen } from "@/features/investments/InvestmentsScreen";
+import { redirect } from "next/navigation";
 
-export default function InvestmentsPage(){return <InvestmentsScreen/>;}
+export default function InvestmentsPage(){
+  redirect("/");
+}

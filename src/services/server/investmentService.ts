@@ -110,6 +110,7 @@ export async function createSubscriptionRequest(input: {
   amount: string;
   idempotencyKey: string;
 }) {
+  if (input.productRiskAcknowledged !== true) throw new Error("PRODUCT_RISK_ACK_REQUIRED");
   const sql = getDb();
   const products = await queryRows<{ id: string; minimumAmount: string }>(sql`
     SELECT id,minimum_amount::text AS "minimumAmount"

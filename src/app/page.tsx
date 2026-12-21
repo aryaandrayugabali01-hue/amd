@@ -1,5 +1,5 @@
-import { FinanceDashboardScreen } from "@/features/dashboard/FinanceDashboardScreen";
+import { InvestmentsScreen } from "@/features/investments/InvestmentsScreen";
 
 export default function HomePage() {
-  return <FinanceDashboardScreen />;
+  return <InvestmentsScreen />;
 }

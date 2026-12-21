@@ -79,7 +79,7 @@ jobs:
             fi
           done
 
-          for path in /api/auth/me /api/finance/summary /api/finance/transactions /api/investments/profile /api/investments/portfolio /api/cash-movements; do
+          for path in /api/auth/me /api/finance/summary /api/finance/transactions /api/investments/profile /api/investments/portfolio /api/cash-movements /api/payments/deposit; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
             if [ "$status" != "401" ]; then
               echo "Expected unauthenticated API guard HTTP 401 for $path, received $status"
@@ -87,12 +87,21 @@ jobs:
               exit 1
             fi
           done
- 
+
           status=$(curl --silent --output /dev/null --write-out "%{http_code}" -X POST \
             -H "Content-Type: application/json" \
             --data '{}' http://127.0.0.1:3000/api/payments/deposit)
           if [ "$status" != "403" ]; then
             echo "Expected cross-origin/CSRF guard HTTP 403 for payment API, received $status"
+            cat /tmp/amd-quantum-next.log
+            exit 1
+          fi
+
+          status=$(curl --silent --output /dev/null --write-out "%{http_code}" -X POST \
+            -H "Content-Type: application/json" \
+            --data '{}' http://127.0.0.1:3000/api/payments/dipayuk/webhook)
+          if [ "$status" != "503" ]; then
+            echo "Expected unconfigured gateway webhook HTTP 503, received $status"
             cat /tmp/amd-quantum-next.log
             exit 1
           fi

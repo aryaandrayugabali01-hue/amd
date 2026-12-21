@@ -22,7 +22,10 @@ export async function POST(request:Request) {
     if(!/^\d{1,13}$/.test(amount)||BigInt(amount)<=BigInt(0)) return jsonError("Nominal tidak valid.",400);
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) return jsonError("Kunci permintaan tidak valid.",400);
 
-    const result=await createSubscriptionRequest({userId:user.id,productId,amount,idempotencyKey:key});
+    const result=await createSubscriptionRequest({
+      userId:user.id,productId,amount,idempotencyKey:key,
+      productRiskAcknowledged:true
+    });
     return NextResponse.json({subscription:result,message:"Permintaan tercatat dan menunggu peninjauan."},{status:201});
   } catch(error) {
     const code=error instanceof Error?error.message:"";

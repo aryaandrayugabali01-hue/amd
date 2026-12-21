@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "AMD Quantum",
-  description: "AMD Quantum mobile finance dashboard demo.",
+  description: "AMD Quantum investment marketplace and investor dashboard.",
   applicationName: "AMD Quantum",
   appleWebApp: {
     capable: true,

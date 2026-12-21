@@ -4,6 +4,7 @@ import { isSameOriginJsonRequest, jsonError, readJsonObject } from "@/lib/server
 import { consumeRateLimit } from "@/lib/server/rate-limit";
 import { assertServerSecrets, burnPasswordCheck, verifyPassword } from "@/lib/server/security";
 import { createUserSession } from "@/lib/server/session";
+import { grantAllowlistedAdminRole } from "@/lib/server/admin";
 
 export const runtime = "nodejs";
 
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
       return jsonError("Email atau kata sandi salah.", 401);
     }
 
+    await grantAllowlistedAdminRole(user.id,user.email);
     await createUserSession(user.id);
     return NextResponse.json({
       user: { id: user.id, email: user.email, displayName: user.displayName },

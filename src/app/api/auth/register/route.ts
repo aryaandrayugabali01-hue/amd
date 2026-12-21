@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/server/db";
+import { getDb, queryRows } from "@/lib/server/db";
 import { isSameOriginJsonRequest, jsonError, readJsonObject } from "@/lib/server/http";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
 import { assertServerSecrets, hashPassword } from "@/lib/server/security";
@@ -8,10 +8,14 @@ import { createUserSession } from "@/lib/server/session";
 
 export const runtime = "nodejs";
 
+interface NewUserRow extends Record<string, unknown> {
+  id: string;
+  email: string;
+  displayName: string;
+}
+
 export async function POST(request: Request) {
-  if (!isSameOriginJsonRequest(request)) {
-    return jsonError("Permintaan tidak valid.", 403);
-  }
+  if (!isSameOriginJsonRequest(request)) return jsonError("Permintaan tidak valid.", 403);
 
   const body = await readJsonObject(request);
   if (!body) return jsonError("Format permintaan tidak valid.", 400);
@@ -39,13 +43,13 @@ export async function POST(request: Request) {
     const passwordHash = await hashPassword(password);
     const userId = randomUUID();
     const sql = getDb();
-    const rows = await sql`
+    const rows = await queryRows<NewUserRow>(sql`
       INSERT INTO app_users (id, email, normalized_email, display_name, password_hash)
       VALUES (${userId}, ${email}, ${normalizedEmail}, ${displayName}, ${passwordHash})
       RETURNING id, email, display_name AS "displayName"
-    `;
+    `);
 
-    const user = rows[0] as { id: string; email: string; displayName: string } | undefined;
+    const user = rows[0];
     if (!user) return jsonError("Akun tidak dapat dibuat.", 500);
 
     await createUserSession(user.id);

@@ -19,7 +19,8 @@ export async function POST(request:Request) {
     const key=typeof body.idempotencyKey==="string"?body.idempotencyKey:randomUUID();
 
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) return jsonError("Produk tidak valid.",400);
-    if(!/^\d{1,13}$/.test(amount)||BigInt(amount)<=BigInt(0)) return jsonError("Nominal tidak valid.",400);
+    if(!/^\d{1,13}$/.test(amount)||BigInt(amount)<=BigInt(0)||BigInt(amount)>BigInt(1000000000000)) return jsonError("Nominal tidak valid.",400);
+    if(body.productRiskAcknowledged!==true) return jsonError("Konfirmasi risiko produk diperlukan.",400);
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) return jsonError("Kunci permintaan tidak valid.",400);
 
     const result=await createSubscriptionRequest({

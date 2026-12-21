@@ -1,50 +1,92 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { BRAND } from "@/config/brand";
 
+interface User {
+  id: string;
+  email: string;
+  displayName: string;
+}
+
 export function ProfileScreen() {
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then(async (response) => {
+        if (response.status === 401) return null;
+        if (!response.ok) throw new Error("Informasi akun tidak dapat dimuat.");
+        const payload = await response.json();
+        return payload.user as User;
+      })
+      .then((account) => { if (active) setUser(account); })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Terjadi kesalahan."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function handleLogout() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: "{}",
+      });
+      if (!response.ok) throw new Error("Logout gagal.");
+      router.replace("/masuk");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Logout gagal.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <AppShell>
       <section className="page-heading-block">
         <p className="eyebrow">PENGATURAN AKUN</p>
         <h1>Profil <span>pengguna</span></h1>
-        <p>Informasi lingkungan pratinjau AMD Quantum.</p>
+        <p>Informasi akun AMD Quantum Anda.</p>
       </section>
 
-      <section className="profile-card">
-        <div className="profile-avatar">AQ</div>
-        <div>
-          <strong>{BRAND.name}</strong>
-          <span>Demo account</span>
+      {loading ? <div className="loading-panel"><span className="loading-spinner" />Memuat akun...</div> : user ? (
+        <>
+          <section className="profile-card">
+            <div className="profile-avatar">{user.displayName.slice(0, 1).toUpperCase()}</div>
+            <div><strong>{user.displayName}</strong><span>{user.email}</span></div>
+            <span className="profile-status">AKTIF</span>
+          </section>
+          <section className="settings-list">
+            <div className="settings-row"><div className="settings-row-icon">◎</div><div><strong>Status akun</strong><span>Akun terdaftar</span></div><span className="settings-value">Aktif</span></div>
+            <div className="settings-row"><div className="settings-row-icon">◈</div><div><strong>Nama aplikasi</strong><span>{BRAND.name}</span></div></div>
+            <div className="settings-row"><div className="settings-row-icon">⌘</div><div><strong>Penyimpanan</strong><span>PostgreSQL pribadi per akun</span></div></div>
+            <div className="settings-row"><div className="settings-row-icon">▣</div><div><strong>Keamanan sesi</strong><span>Cookie HttpOnly, SameSite Lax</span></div></div>
+          </section>
+          {error && <p className="form-error">{error}</p>}
+          <button className="logout-button" onClick={handleLogout} disabled={busy}>{busy ? "Keluar..." : "Keluar dari akun"}</button>
+        </>
+      ) : (
+        <div className="activity-card empty-activity large-empty">
+          <strong>Anda belum masuk</strong>
+          <p>Masuk ke akun untuk melihat profil dan catatan keuangan.</p>
+          <Link href="/masuk" className="outline-link">Masuk</Link>
         </div>
-        <span className="profile-status">PREVIEW</span>
-      </section>
+      )}
 
-      <section className="settings-list">
-        <div className="settings-row">
-          <div className="settings-row-icon">◎</div>
-          <div><strong>Status akun</strong><span>Mode pratinjau lokal</span></div>
-          <span className="settings-value">Demo</span>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row-icon">◈</div>
-          <div><strong>Nama aplikasi</strong><span>{BRAND.name}</span></div>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row-icon">⌘</div>
-          <div><strong>Platform</strong><span>Mobile web application</span></div>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row-icon">◷</div>
-          <div><strong>Simulator saldo</strong><span>Berjalan setiap 5 detik selama halaman aktif</span></div>
-        </div>
-      </section>
-
-      <div className="profile-notice">
-        <strong>Autentikasi belum diaktifkan</strong>
-        <p>Halaman ini adalah profil pratinjau. Login, data identitas, dan pengaturan akun memerlukan kontrak backend resmi.</p>
-      </div>
-
-      <p className="bottom-disclaimer">Profil dan status di halaman ini bukan data akun produksi.</p>
+      <p className="bottom-disclaimer">Pengaturan email, pemulihan kata sandi, dan verifikasi email memerlukan layanan email yang belum dikonfigurasi.</p>
     </AppShell>
   );
 }

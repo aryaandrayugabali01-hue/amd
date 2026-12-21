@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/server/db";
+import { getDb, queryRows } from "@/lib/server/db";
 import { isSameOriginJsonRequest, jsonError, readJsonObject } from "@/lib/server/http";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
 import { assertServerSecrets, burnPasswordCheck, verifyPassword } from "@/lib/server/security";
@@ -7,10 +7,16 @@ import { createUserSession } from "@/lib/server/session";
 
 export const runtime = "nodejs";
 
+interface LoginRow extends Record<string, unknown> {
+  id: string;
+  email: string;
+  displayName: string;
+  password_hash: string;
+  is_active: boolean;
+}
+
 export async function POST(request: Request) {
-  if (!isSameOriginJsonRequest(request)) {
-    return jsonError("Permintaan tidak valid.", 403);
-  }
+  if (!isSameOriginJsonRequest(request)) return jsonError("Permintaan tidak valid.", 403);
 
   const body = await readJsonObject(request);
   if (!body) return jsonError("Format permintaan tidak valid.", 400);
@@ -29,19 +35,13 @@ export async function POST(request: Request) {
     if (!allowed) return jsonError("Terlalu banyak percobaan. Coba kembali dalam 15 menit.", 429);
 
     const sql = getDb();
-    const rows = await sql`
+    const rows = await queryRows<LoginRow>(sql`
       SELECT id, email, display_name AS "displayName", password_hash, is_active
       FROM app_users
       WHERE normalized_email = ${normalizedEmail}
       LIMIT 1
-    `;
-    const user = rows[0] as {
-      id: string;
-      email: string;
-      displayName: string;
-      password_hash: string;
-      is_active: boolean;
-    } | undefined;
+    `);
+    const user = rows[0];
 
     if (!user) {
       await burnPasswordCheck(password);

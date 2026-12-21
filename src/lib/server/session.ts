@@ -10,6 +10,7 @@ export interface AuthenticatedUser extends Record<string, unknown> {
   id: string;
   email: string;
   displayName: string;
+  role: "user" | "admin";
 }
 
 export async function createUserSession(userId: string): Promise<void> {
@@ -44,7 +45,7 @@ export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
 
   const sql = getDb();
   const rows = await queryRows<AuthenticatedUser>(sql`
-    SELECT u.id, u.email, u.display_name AS "displayName"
+    SELECT u.id, u.email, u.display_name AS "displayName", u.role
     FROM app_sessions s
     JOIN app_users u ON u.id = s.user_id
     WHERE s.token_hash = ${hashSessionToken(token)}

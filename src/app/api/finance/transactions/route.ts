@@ -1,0 +1,134 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { getDb } from "@/lib/server/db";
+import { isSameOriginJsonRequest, jsonError, readJsonObject } from "@/lib/server/http";
+import { getCurrentUser } from "@/lib/server/session";
+
+export const runtime = "nodejs";
+
+export async function GET(request: Request) {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return jsonError("Unauthorized", 401);
+
+    const requestedLimit = Number(new URL(request.url).searchParams.get("limit") ?? 50);
+    const limit = Number.isInteger(requestedLimit)
+      ? Math.min(100, Math.max(1, requestedLimit))
+      : 50;
+
+    const sql = getDb();
+    const rows = await sql`
+      SELECT
+        id,
+        direction,
+        amount::text AS amount,
+        currency,
+        title,
+        category,
+        notes,
+        occurred_at AS "occurredAt",
+        created_at AS "createdAt"
+      FROM finance_transactions
+      WHERE user_id = ${user.id}
+      ORDER BY occurred_at DESC, created_at DESC
+      LIMIT ${limit}
+    `;
+
+    return NextResponse.json({ transactions: rows });
+  } catch (error) {
+    console.error("Finance transactions list failed", error);
+    return jsonError("Riwayat keuangan tidak dapat dimuat.", 500);
+  }
+}
+
+export async function POST(request: Request) {
+  if (!isSameOriginJsonRequest(request)) {
+    return jsonError("Permintaan tidak valid.", 403);
+  }
+
+  try {
+    const user = await getCurrentUser();
+    if (!user) return jsonError("Unauthorized", 401);
+
+    const body = await readJsonObject(request);
+    if (!body) return jsonError("Format permintaan tidak valid.", 400);
+
+    const direction = body.direction;
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const category = typeof body.category === "string" ? body.category.trim() : "";
+    const notes = typeof body.notes === "string" ? body.notes.trim() : null;
+    const amountText = typeof body.amount === "number" ? String(body.amount) : body.amount;
+    const occurredAtInput = typeof body.occurredAt === "string" ? body.occurredAt : "";
+
+    if (direction !== "income" && direction !== "expense") {
+      return jsonError("Jenis transaksi tidak valid.", 400);
+    }
+    if (title.length < 2 || title.length > 100) {
+      return jsonError("Deskripsi harus berisi 2–100 karakter.", 400);
+    }
+    if (category.length < 2 || category.length > 50) {
+      return jsonError("Kategori harus berisi 2–50 karakter.", 400);
+    }
+    if (notes !== null && notes.length > 500) {
+      return jsonError("Catatan maksimal 500 karakter.", 400);
+    }
+    if (typeof amountText !== "string" || !/^\d{1,13}$/.test(amountText)) {
+      return jsonError("Nominal harus berupa bilangan bulat positif.", 400);
+    }
+
+    const amount = BigInt(amountText);
+    if (amount <= 0n || amount > 1_000_000_000_000n) {
+      return jsonError("Nominal berada di luar batas yang diizinkan.", 400);
+    }
+
+    const occurredAt = occurredAtInput ? new Date(occurredAtInput) : new Date();
+    if (Number.isNaN(occurredAt.getTime())) {
+      return jsonError("Tanggal transaksi tidak valid.", 400);
+    }
+
+    const idempotencyKey = typeof body.idempotencyKey === "string"
+      ? body.idempotencyKey
+      : randomUUID();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+      return jsonError("Kunci permintaan tidak valid.", 400);
+    }
+
+    const sql = getDb();
+    const id = randomUUID();
+    const inserted = await sql`
+      INSERT INTO finance_transactions (
+        id, user_id, idempotency_key, direction, amount,
+        title, category, notes, occurred_at
+      )
+      VALUES (
+        ${id}, ${user.id}, ${idempotencyKey}, ${direction}, ${amountText},
+        ${title}, ${category}, ${notes}, ${occurredAt.toISOString()}
+      )
+      ON CONFLICT (user_id, idempotency_key) DO NOTHING
+      RETURNING
+        id, direction, amount::text AS amount, currency, title, category,
+        notes, occurred_at AS "occurredAt", created_at AS "createdAt"
+    `;
+
+    if (inserted.length > 0) {
+      return NextResponse.json({ transaction: inserted[0] }, { status: 201 });
+    }
+
+    const existing = await sql`
+      SELECT
+        id, direction, amount::text AS amount, currency, title, category,
+        notes, occurred_at AS "occurredAt", created_at AS "createdAt"
+      FROM finance_transactions
+      WHERE user_id = ${user.id} AND idempotency_key = ${idempotencyKey}
+      LIMIT 1
+    `;
+    if (existing.length > 0) {
+      return NextResponse.json({ transaction: existing[0], duplicate: true });
+    }
+
+    return jsonError("Transaksi tidak dapat disimpan.", 500);
+  } catch (error) {
+    console.error("Finance transaction create failed", error);
+    return jsonError("Transaksi tidak dapat disimpan.", 500);
+  }
+}

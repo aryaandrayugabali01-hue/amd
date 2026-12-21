@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { BRAND } from "@/config/brand";
 import { BottomNavigation } from "./BottomNavigation";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="mobile-stage">
       <div className="app-shell">

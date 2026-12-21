@@ -1,4 +1,4 @@
-import { getDb } from "./db";
+import { getDb, queryRows } from "./db";
 import { hashRateLimitIdentifier } from "./security";
 
 export async function consumeRateLimit(
@@ -10,7 +10,7 @@ export async function consumeRateLimit(
   const sql = getDb();
   const key = hashRateLimitIdentifier(scope + ":" + identifier);
 
-  const rows = await sql`
+  const rows = await queryRows<{ attempts: number }>(sql`
     INSERT INTO auth_rate_limits (identifier_hash, window_started_at, attempts)
     VALUES (${key}, NOW(), 1)
     ON CONFLICT (identifier_hash) DO UPDATE SET
@@ -28,7 +28,7 @@ export async function consumeRateLimit(
       END,
       updated_at = NOW()
     RETURNING attempts
-  `;
+  `);
 
   return Number(rows[0]?.attempts ?? maxAttempts + 1) <= maxAttempts;
 }

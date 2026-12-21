@@ -26,7 +26,7 @@ export async function GET() {
     `);
     const valuations=await queryRows<Record<string,unknown>>(sql`
       SELECT product_id AS "productId",valuation_date::text AS "valuationDate",
-        price_per_unit::text AS "pricePerUnit",change_percent::text AS "changePercent",
+        ROUND(price_per_unit)::text AS "pricePerUnit",change_percent::text AS "changePercent",
         data_label AS "dataLabel"
       FROM demo_investment_valuations ORDER BY valuation_date
     `);

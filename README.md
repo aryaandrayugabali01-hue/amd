@@ -1,6 +1,6 @@
 # AMD Quantum
 
-Aplikasi dashboard keuangan mobile-first untuk domain `amd-quantum.my.id`.
+Aplikasi investasi dan dashboard keuangan mobile-first untuk domain `amd-quantum.my.id`.
 
 ## Menjalankan aplikasi
 
@@ -25,9 +25,9 @@ npm run build
 npm start
 ```
 
-## Database
+## Database AMD Quantum
 
-Database PostgreSQL AMD Quantum tersimpan pada project Neon tersendiri:
+Database PostgreSQL tersimpan pada project Neon tersendiri:
 - Project: `AMD Quantum`
 - Project ID: `twilight-unit-26412198`
 - Database: `amd_quantum`
@@ -35,11 +35,12 @@ Database PostgreSQL AMD Quantum tersimpan pada project Neon tersendiri:
 - Region: `aws-ap-southeast-1`
 - PostgreSQL: 17
 
-Skema ada pada `database/migrations/0001_initial_finance.sql` dan sudah diterapkan:
-- `app_users`: akun dan password hash.
-- `app_sessions`: sesi server-side, token hanya disimpan dalam bentuk hash.
-- `auth_rate_limits`: pembatas percobaan login dan pendaftaran.
-- `finance_transactions`: catatan pemasukan/pengeluaran yang dimiliki per akun.
+Migrasi:
+- `0001_initial_finance.sql`: pengguna, sesi, pembatas percobaan auth, dan transaksi pembukuan.
+- `0002_investment_ledger.sql`: profil investor, produk, subscription, valuasi, permintaan deposit/withdrawal, akun ledger, jurnal, dan entri double-entry.
+- `0003_demo_examples.sql`: tabel terpisah dan seed data contoh untuk UI preview.
+
+Tabel demo menggunakan prefix `demo_` dan label `CONTOH DEMO`. Tabel demo tidak digunakan untuk menghitung saldo akun, portofolio, transaksi, atau ledger aktual.
 
 ## Autentikasi
 
@@ -49,50 +50,83 @@ Endpoint:
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
 
-Password di-hash dengan Node.js scrypt. Sesi memakai token acak, hash token disimpan di PostgreSQL, dan browser menerima cookie HttpOnly, SameSite=Lax. Pendaftaran dan login memiliki pembatas percobaan. Operasi mutasi memeriksa Origin dan Content-Type JSON.
+Password di-hash dengan Node.js scrypt. Sesi menggunakan token acak; hash token disimpan di PostgreSQL, sementara browser menerima cookie HttpOnly dan SameSite=Lax. Pendaftaran dan login memiliki pembatas percobaan. Request mutasi memeriksa Origin dan Content-Type JSON.
 
-## Backend keuangan
+## Pembukuan keuangan pribadi
 
 Endpoint:
 - `GET /api/finance/summary`
 - `GET /api/finance/transactions`
 - `POST /api/finance/transactions`
 
-Catatan memakai unit rupiah integer dan setiap transaksi terikat pada user yang sedang login. Ringkasan saldo dihitung dari total pemasukan dikurangi total pengeluaran. Kunci idempotensi mencegah request yang sama tercatat dua kali.
+Nominal disimpan sebagai integer rupiah. Semua transaksi terikat pada user yang sedang login. Ringkasan dihitung dari total pemasukan dikurangi pengeluaran.
 
-**Definisi produk tahap ini:** buku kas pribadi. Catatan pemasukan/pengeluaran tidak memindahkan uang, tidak tersambung dengan rekening bank, bukan deposit/withdrawal, dan bukan bukti dana tersedia.
+## Modul investasi
 
-## Simulator demo
+Halaman:
+- `/investasi`: katalog produk aktual dan area contoh demo terpisah.
+- `/profil-risiko`: preferensi toleransi risiko, pengalaman, horizon, dan pengakuan risiko.
+- `/dana`: pengajuan deposit dan penarikan.
+- `/demo`: dashboard simulasi lama, terpisah dari data aktual.
 
-Halaman simulasi dipisah ke `/demo`. Simulator hanya aktif di halaman demo, tidak dijalankan pada dashboard akun, tidak memanggil API pasar, dan tidak menulis transaksi ke PostgreSQL.
+Endpoint:
+- `GET /api/investments/products`: hanya produk aktual dengan status open.
+- `GET /api/investments/portfolio`: portofolio milik pengguna yang login.
+- `GET /api/investments/profile` dan `PUT /api/investments/profile`.
+- `POST /api/investments/subscriptions`: membuat permintaan subscription, status awal `pending_review`.
+- `GET /api/investments/demo`: katalog, valuasi, dan aktivitas investor contoh.
+- `GET /api/cash-movements` dan `POST /api/cash-movements`.
+
+Pemeriksaan kesesuaian risiko membatasi produk berdasarkan profil yang tercatat. Permintaan subscription dan perpindahan dana tidak mengubah saldo saat dibuat; keduanya menunggu pemeriksaan operasional.
+
+## Double-entry ledger
+
+`src/lib/server/ledger.ts` menyediakan layanan server-side untuk jurnal seimbang. Fungsi PostgreSQL `post_ledger_journal`:
+- menolak jurnal yang tidak seimbang;
+- mewajibkan minimal dua entri;
+- memvalidasi kepemilikan akun;
+- mencegah posting ganda melalui idempotency key.
+
+Ledger hanya digunakan setelah kejadian operasional yang benar-benar terverifikasi. Tidak tersedia endpoint publik untuk posting ledger, persetujuan admin, atau settlement otomatis. Permintaan pending tidak boleh diposting ke ledger.
+
+## Data CONTOH DEMO
+
+Tiga contoh produk, valuasi, dan aktivitas investor disediakan untuk menilai tampilan:
+- Contoh Pendapatan Tetap: contoh perubahan unit +1,20%.
+- Contoh Portofolio Seimbang: contoh perubahan unit +2,80%.
+- Contoh Pertumbuhan: contoh perubahan unit -2,50%.
+
+Angka, investor contoh, profit/loss, produk, dan waktu aktivitas bersifat fiktif dan ditampilkan dengan label `CONTOH DEMO`. Data tersebut bukan produk/penawaran, investor, transaksi, atau kinerja aktual.
 
 ## Tampilan
 
 - Brand: AMD Quantum.
-- Mobile-only: satu kolom, lebar fokus 320–480 CSS px.
+- Mobile-only, satu kolom, lebar fokus 320–480 CSS px.
 - Warna: navy `#001F3F`, silver `#C0C7D1`, neon cyan `#00E5FF`.
-- Navigasi bawah: Beranda, Aktivitas, Profil.
+- Navigasi bawah: Beranda, Investasi, Aktivitas, Profil.
 
-## Environment
+## Environment dan deployment
 
-`.env.example` memuat nama variabel yang diperlukan. Jangan memasukkan nilai rahasia ke repository.
+`.env.example` memuat variabel yang diperlukan. Jangan menyimpan secret ke repository.
 
-Di hosting, atur:
-- `DATABASE_URL`: connection string PostgreSQL Neon untuk database `amd_quantum`.
+Atur pada hosting:
+- `DATABASE_URL`: connection string Neon untuk database `amd_quantum`.
 - `SESSION_SECRET`: nilai acak rahasia minimal 32 byte.
 
-Contoh membuat secret:
+Buat secret dengan:
 
 ```bash
 openssl rand -hex 32
 ```
 
-Domain custom `amd-quantum.my.id` akan disambungkan setelah penyiapan aplikasi dan backend selesai.
+Domain custom `amd-quantum.my.id` akan dihubungkan setelah konfigurasi hosting, variabel rahasia, dan pengujian alur produksi selesai.
 
-## Hal yang belum tersedia
+## Belum tersedia
 
-- Verifikasi email dan pemulihan kata sandi karena provider email belum ditentukan.
-- MFA dan pengelolaan perangkat/sesi dari UI.
-- Integrasi rekening bank, payment gateway, deposit/withdrawal, dan rekonsiliasi.
-- Peran admin dan moderasi akun.
+- Verifikasi email, reset password, MFA, dan manajemen sesi dari UI.
+- Admin console untuk review produk, valuasi, subscription, permintaan deposit/withdrawal, dan jurnal.
+- Payment gateway, integrasi rekening, webhook, rekonsiliasi, dan settlement.
+- Data valuasi pasar/asset yang sah serta sumber data resmi.
 - Deployment production dan domain custom.
+
+Produk aktual tidak ditampilkan sampai melalui proses pengisian data dan persetujuan. Contoh demo tidak dapat dibeli atau disubscribe.

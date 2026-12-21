@@ -41,34 +41,45 @@ Panel admin `/admin` hanya untuk:
 - Mencatat referensi transfer untuk menandai penarikan selesai.
 - Mengaktifkan atau menonaktifkan akun pengguna.
 
-Deposit ditangani oleh payment gateway. Deposit tidak masuk antrean persetujuan admin. Provider gateway belum dipilih atau dikonfigurasi; endpoint checkout menolak membuat pembayaran sampai adapter provider tersedia.
+## Login Google
 
-## Google login dan pendaftaran
-
-Halaman `/masuk` dan `/daftar` menyediakan tombol Google. Kedua alur menggunakan Google OpenID Connect server-side dengan state, nonce, PKCE, verifikasi tanda tangan ID token via Google JWKS, issuer, audience, expiry, dan email terverifikasi.
-
-Pengguna yang sudah memiliki akun dapat menghubungkan identitas Google dengan akun menggunakan email terverifikasi yang sama.
+Halaman `/masuk` dan `/daftar` menyediakan Google OpenID Connect server-side dengan state, nonce, PKCE, verifikasi tanda tangan ID token via Google JWKS, issuer, audience, expiry, dan email terverifikasi.
 
 Konfigurasi:
 - `GOOGLE_CLIENT_ID`
 - `GOOGLE_CLIENT_SECRET`
 - `GOOGLE_REDIRECT_URI`
+- `ADMIN_EMAILS`
 
-Callback URL production:
+Callback production:
 `https://amd-quantum.my.id/api/auth/google/callback`
 
-Callback URL lokal:
+Callback lokal:
 `http://localhost:3000/api/auth/google/callback`
 
-Daftarkan callback yang sesuai di Google Cloud Console pada OAuth Client ID. Kredensial OAuth belum disediakan di repository dan harus ditambahkan melalui environment hosting.
+Role admin hanya diberikan kepada email Google terverifikasi yang dicantumkan di `ADMIN_EMAILS` (pisahkan dengan koma). Pendaftaran email/password biasa tidak dapat memberikan role admin. Jangan masukkan secret ke repository.
 
-Role admin hanya diberikan kepada email Google terverifikasi yang dicantumkan di `ADMIN_EMAILS` (pisahkan dengan koma). Pendaftaran email/password biasa tidak dapat memberikan role admin. Contoh:
+## Deposit QRIS Dipayuk
 
-```env
-ADMIN_EMAILS=admin@example.com
-```
+Deposit memakai API resmi yang didokumentasikan Dipayuk:
+- API base: `https://www.dipayuk.com/api`
+- Create invoice: `GET /create` dengan amount, ref, callback_url dan API key.
+- Checkout menggunakan `pay_url` HTTPS yang dikembalikan gateway.
+- Webhook: `POST /api/payments/dipayuk/webhook`.
+- Header callback: `X-Dipay-Signature`, diverifikasi sebagai HMAC-SHA256 dari raw request body menggunakan API key merchant.
+- Hanya event `invoice.paid` dengan status paid, reference dan nominal yang cocok yang diproses.
+- Callback duplikat ditolak secara idempoten.
+- Pembayaran sandbox disimpan sebagai simulasi dan tidak mengkredit saldo.
+- Saldo tersedia dibukukan melalui double-entry ledger. Biaya gateway dicatat sebagai expense ketika hasil settlement gateway lebih rendah dari nominal yang dikreditkan.
 
-Jangan masukkan secret ke repository.
+Environment wajib:
+- `DIPAYUK_API_KEY` (server-only, jangan gunakan prefix `NEXT_PUBLIC_`).
+
+Callback URL yang dikirim saat membuat tagihan mengikuti origin aplikasi yang menerima permintaan, sehingga preview dan production memiliki callback masing-masing.
+
+Skema payment intent, event gateway dan fungsi settlement ditambahkan pada migrasi `0005_dipayuk_qris.sql`. Jalankan migrasi tersebut pada database AMD Quantum sebelum mengaktifkan API key.
+
+Panel admin tetap tidak menangani deposit. Penarikan tetap melalui alur admin yang sudah ada; persetujuan dan pencatatan referensi transfer bukan transfer bank otomatis.
 
 ## Endpoint utama
 
@@ -88,7 +99,8 @@ Investasi:
 - `GET /api/investments/demo`
 
 Deposit dan penarikan:
-- `POST /api/payments/deposit`: jalur checkout gateway; belum aktif sampai adapter provider disiapkan.
+- `GET/POST /api/payments/deposit`: riwayat/saldo serta pembuatan invoice QRIS.
+- `POST /api/payments/dipayuk/webhook`: callback settlement Dipayuk.
 - `GET/POST /api/cash-movements`: riwayat dan pengajuan penarikan pengguna.
 - `GET /api/admin/withdrawals`
 - `PATCH /api/admin/withdrawals/{requestId}`: approve, reject, atau tandai settled setelah referensi transfer dimasukkan.
@@ -112,32 +124,18 @@ Migrasi:
 - `0002_investment_ledger.sql`: profil investor, produk, subscription, valuasi, penarikan, dan double-entry ledger.
 - `0003_demo_examples.sql`: contoh produk, valuasi, dan investor yang terisolasi.
 - `0004_google_admin_gateway.sql`: role, Google identity, audit admin, payment intent, dan gateway event.
+- `0005_dipayuk_qris.sql`: settlement QRIS, saldo wallet, dan ledger fee.
 
 Data demo disimpan di tabel `demo_*` dan membawa label `CONTOH DEMO`. Data ini tidak digunakan dalam perhitungan saldo atau portofolio aktual.
 
-## Ledger dan status operasional
+## Status operasional
 
-Fungsi `post_ledger_journal` memeriksa keseimbangan debit/kredit, kepemilikan akun, dan idempotensi. Permintaan subscription dan penarikan tidak otomatis memindahkan dana atau memposting jurnal. Penarikan yang disetujui baru bisa ditandai selesai setelah transfer aktual dilakukan dan referensinya dimasukkan admin.
-
-## Environment
-
-`.env.example` mencantumkan semua nama variabel:
-- `DATABASE_URL`
-- `SESSION_SECRET`
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
-- `GOOGLE_REDIRECT_URI`
-- `ADMIN_EMAILS`
-- `PAYMENT_GATEWAY_PROVIDER`
-
-## Status yang belum aktif
-
-- Google OAuth: kode sudah ada, tetapi kredensial OAuth belum diatur.
-- Panel admin: kode dan API sudah ada, tetapi admin pertama belum ditetapkan di `ADMIN_EMAILS`.
-- Deposit: skema payment intent dan endpoint handoff sudah disiapkan, tetapi provider/adapter checkout dan webhook belum ditentukan.
-- Penyelesaian transfer withdrawal: admin dapat mencatat referensi transfer; bank transfer otomatis belum terintegrasi.
-- Valuasi: hanya angka dengan status published dan persetujuan admin sistem yang akan masuk portofolio. Data pasar dan proses penerbitan valuasi aktual belum dikonfigurasi.
-- Deployment production dan domain custom belum dilakukan.
+- Google OAuth: kode sudah ada, tetapi kredensial OAuth harus tersedia di environment.
+- Admin: email Google terverifikasi harus dicantumkan di `ADMIN_EMAILS`.
+- Deposit: adapter Dipayuk tersedia; API key merchant dan migrasi 0005 diperlukan untuk aktivasi.
+- Withdrawal: admin dapat mencatat referensi transfer; bank transfer otomatis belum terintegrasi.
+- Produk dan valuasi aktual: katalog tetap hanya menampilkan produk dan valuasi aktual yang telah dipublikasikan dan disetujui.
+- Deployment production dan domain custom harus diverifikasi pada project Vercel.
 
 ## Tampilan
 

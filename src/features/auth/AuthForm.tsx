@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect,useState, type FormEvent } from "react";
 
 type AuthMode = "login" | "register";
@@ -63,11 +64,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   return (
     <div className="auth-screen">
       <div className="auth-brand">
-        <div className="brand-mark">AQ</div>
-        <div className="brand-copy">
-          <strong>AMD Quantum</strong>
-          <span>INVESTMENT MARKETPLACE</span>
-        </div>
+        <Image
+          src="/assets/amd-logo.svg"
+          alt="AMD Quantum"
+          width={210}
+          height={63}
+          priority
+          className="h-12 w-auto"
+        />
       </div>
 
       <section className="auth-card">

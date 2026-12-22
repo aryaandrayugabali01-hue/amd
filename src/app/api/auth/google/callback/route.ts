@@ -56,8 +56,9 @@ export async function GET(request:Request){
     const user=await findOrCreateGoogleUser(identity);
 
     // Build one final redirect response and attach every cookie to that response.
-    // The user's account is created (or found) before the authenticated session is issued.
-    const response=clearOAuthCookies(NextResponse.redirect(new URL("/",request.url)));
+    // The account is created (or found) before the authenticated session is issued.
+    // / is the public landing page; /dashboard is the mobile member workspace.
+    const response=clearOAuthCookies(NextResponse.redirect(new URL("/dashboard",request.url)));
     await createUserSession(user.id,response);
     return response;
   }catch(error){

@@ -56,6 +56,16 @@ jobs:
             exit 1
           fi
 
+          # Both Pages Router routes must use the actual device viewport on mobile.
+          for path in / /dashboard; do
+            html=$(curl --silent --fail "http://127.0.0.1:3000$path")
+            if ! printf '%s' "$html" | grep -Eiq '<meta[^>]*name="viewport"[^>]*content="[^"]*width=device-width[^"]*initial-scale=1'; then
+              echo "Missing mobile device viewport metadata on $path"
+              cat /tmp/amd-quantum-next.log
+              exit 1
+            fi
+          done
+
           status=$(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/investasi)
           if [ "$status" != "307" ]; then
             echo "Expected HTTP 307 for legacy /investasi route, received $status"

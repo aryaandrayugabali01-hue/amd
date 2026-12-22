@@ -39,9 +39,9 @@ export function ProfitTicker() {
   if (state === "guest") return null;
 
   return (
-    <section className="profit-ticker" aria-live="polite" aria-label="Saldo wallet aktual">
+    <section className="profit-ticker dashboard-balance-card" aria-live="polite" aria-label="Saldo wallet aktual">
       <div className="profit-ticker-copy">
-        <span className="profit-ticker-label">SALDO TERSEDIA</span>
+        <span className="profit-ticker-label">TOTAL SALDO WALLET</span>
         <strong className="profit-ticker-value">
           {state === "ready" && balance !== null
             ? formatIDR(balance)
@@ -50,7 +50,7 @@ export function ProfitTicker() {
               : "Saldo belum tersedia"}
         </strong>
         <span className="profit-ticker-note">
-          Berdasarkan ledger wallet server, diperbarui setiap 30 detik.
+          Saldo tersedia berdasarkan ledger wallet server. Pembaruan otomatis setiap 30 detik.
         </span>
       </div>
       <span className="profit-ticker-status">

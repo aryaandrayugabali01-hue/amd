@@ -14,17 +14,39 @@ CREATE INDEX IF NOT EXISTS cash_movement_withdrawal_queue_idx
   WHERE direction = 'withdrawal';
 
 -- This is safe because the live database audit found zero existing withdrawal requests.
-ALTER TABLE cash_movement_requests
-  ADD CONSTRAINT cash_withdrawal_reservation_required
-  CHECK (direction <> 'withdrawal' OR reservation_journal_id IS NOT NULL);
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname='cash_withdrawal_reservation_required'
+      AND conrelid='cash_movement_requests'::regclass
+  ) THEN
+    ALTER TABLE cash_movement_requests
+      ADD CONSTRAINT cash_withdrawal_reservation_required
+      CHECK (direction <> 'withdrawal' OR reservation_journal_id IS NOT NULL);
+  END IF;
 
-ALTER TABLE cash_movement_requests
-  ADD CONSTRAINT cash_withdrawal_rejection_release_required
-  CHECK (direction <> 'withdrawal' OR status <> 'rejected' OR release_journal_id IS NOT NULL);
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname='cash_withdrawal_rejection_release_required'
+      AND conrelid='cash_movement_requests'::regclass
+  ) THEN
+    ALTER TABLE cash_movement_requests
+      ADD CONSTRAINT cash_withdrawal_rejection_release_required
+      CHECK (direction <> 'withdrawal' OR status <> 'rejected' OR release_journal_id IS NOT NULL);
+  END IF;
 
-ALTER TABLE cash_movement_requests
-  ADD CONSTRAINT cash_withdrawal_settlement_journal_required
-  CHECK (direction <> 'withdrawal' OR status <> 'settled' OR settlement_journal_id IS NOT NULL);
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname='cash_withdrawal_settlement_journal_required'
+      AND conrelid='cash_movement_requests'::regclass
+  ) THEN
+    ALTER TABLE cash_movement_requests
+      ADD CONSTRAINT cash_withdrawal_settlement_journal_required
+      CHECK (direction <> 'withdrawal' OR status <> 'settled' OR settlement_journal_id IS NOT NULL);
+  END IF;
+END;
+$;
 
 CREATE OR REPLACE FUNCTION create_withdrawal_request(
   p_request_id UUID,

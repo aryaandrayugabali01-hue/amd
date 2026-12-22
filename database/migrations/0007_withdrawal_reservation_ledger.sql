@@ -14,7 +14,7 @@ CREATE INDEX IF NOT EXISTS cash_movement_withdrawal_queue_idx
   WHERE direction = 'withdrawal';
 
 -- This is safe because the live database audit found zero existing withdrawal requests.
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -46,7 +46,7 @@ BEGIN
       CHECK (direction <> 'withdrawal' OR status <> 'settled' OR settlement_journal_id IS NOT NULL);
   END IF;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION create_withdrawal_request(
   p_request_id UUID,

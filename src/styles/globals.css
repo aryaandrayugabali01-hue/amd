@@ -849,13 +849,14 @@ a {
 /* Authentication and real-account finance screens */
 .auth-screen {
   width: 100%;
-  max-width: 480px;
+  max-width: 460px;
+  min-height: 100svh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: max(32px, env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
+  padding: max(24px, env(safe-area-inset-top)) clamp(14px, 5vw, 20px) calc(28px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   background: #061426;
 }
 
@@ -1405,10 +1406,12 @@ a {
   gap: 11px;
   border: 1px solid rgb(192 199 209 / 30%);
   border-radius: 12px;
-  color: var(--amd-text-primary);
+  color: #172033;
   background: #f7f9fc;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 850;
+  text-align: center;
+  line-height: 1.35;
 }
 
 .google-g-mark {
@@ -2490,4 +2493,19 @@ a {
   .cash-form-card { padding: 15px; }
   .cash-history-row { gap: 7px; padding: 10px 8px; }
   .cash-status { max-width: 93px; font-size: 6px; }
+}
+
+
+/* Compact auth flow for narrow phone screens. */
+@media (max-width: 360px) {
+  .auth-screen {
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+  .auth-card {
+    padding: 19px 15px;
+  }
+  .auth-card h1 {
+    font-size: 23px;
+  }
 }

@@ -57,7 +57,7 @@ jobs:
           fi
 
           # Both Pages Router routes must use the actual device viewport on mobile.
-          for path in / /dashboard; do
+          for path in / /dashboard /masuk /daftar; do
             html=$(curl --silent --fail "http://127.0.0.1:3000$path")
             if ! printf '%s' "$html" | grep -Eiq '<meta[^>]*name="viewport"[^>]*content="[^"]*width=device-width[^"]*initial-scale=1'; then
               echo "Missing mobile device viewport metadata on $path"
@@ -65,6 +65,11 @@ jobs:
               exit 1
             fi
           done
+
+          grep -q "google_oauth_transactions" src/app/api/auth/google/route.ts
+          grep -q "google_oauth_transactions" src/app/api/auth/google/callback/route.ts
+          grep -q "state_hash" database/migrations/0006_google_oauth_transactions.sql
+          grep -q "color: #172033" src/styles/globals.css
 
           status=$(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/investasi)
           if [ "$status" != "307" ]; then

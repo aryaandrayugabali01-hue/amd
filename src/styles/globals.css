@@ -1414,17 +1414,30 @@ a {
   line-height: 1.35;
 }
 
-.google-g-mark {
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #4285f4;
-  background: #fff;
-  font-family: Arial, sans-serif;
-  font-size: 16px;
-  font-weight: 900;
+.google-auth-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-decoration: none;
+}
+
+.google-auth-link > span {
+  line-height: 1.25;
+}
+
+.google-auth-icon {
+  display: block;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+}
+
+.google-auth-inline {
+  margin-top: 8px;
+  color: var(--amd-neon-cyan);
+  font-size: 10px;
+  font-weight: 800;
 }
 
 .auth-divider {

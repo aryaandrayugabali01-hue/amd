@@ -2,6 +2,7 @@
 
 import { useEffect,useState,type FormEvent } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { GoogleAuthLink } from "@/components/GoogleAuthLink";
 import { formatDate,formatIDR } from "@/lib/format";
 
 type Direction = "deposit" | "withdrawal";
@@ -250,7 +251,7 @@ export function CashMovementScreen({
         <div className="cash-login-icon">↗</div>
         <h2>Masuk untuk melanjutkan</h2>
         <p>Riwayat transaksi dan permintaan dana hanya tersedia untuk akun yang sudah terautentikasi.</p>
-        <a href="/api/auth/google" className="cash-primary-button">Masuk / daftar dengan Google</a>
+        <GoogleAuthLink className="cash-primary-button" />
       </section>
     ):<>
       <section className="cash-summary-card">

@@ -215,8 +215,8 @@ export async function POST(request:Request){
     const checkoutUrl=providerCheckoutUrl(invoice.pay_url);
     const qrImage=providerQrImageUrl(invoice.qris_image);
     const invoiceStatus=typeof invoice.status==="string"?invoice.status:"";
-    const settlementAmountsValid=/^\\d{1,13}$/.test(invoiceNet)
-      &&/^\\d{1,13}$/.test(invoiceFee)
+    const settlementAmountsValid=/^\d{1,13}$/.test(invoiceNet)
+      &&/^\d{1,13}$/.test(invoiceFee)
       &&BigInt(invoiceNet)+BigInt(invoiceFee)===BigInt(amount);
     if(!invoiceId||invoiceId.length>160||!checkoutUrl||!qrImage||invoiceStatus!=="pending"
       ||invoiceAmount!==amount||invoiceReference!==paymentIntentId||!settlementAmountsValid

@@ -27,15 +27,15 @@ export async function PATCH(request:Request,context:{params:Promise<{requestId:s
       return jsonError("Referensi transfer wajib diisi (3–160 karakter).",400);
 
     const sql=getDb();
-    const rows=await queryRows<Record<string,unknown>>(sql\`
+    const rows=await queryRows<Record<string,unknown>>(sql`
       SELECT * FROM review_withdrawal_request(
-        \${requestId}::uuid,
-        \${admin.id}::uuid,
-        \${action}::text,
-        \${note||null}::text,
-        \${payoutReference||null}::varchar(160)
+        ${requestId}::uuid,
+        ${admin.id}::uuid,
+        ${action}::text,
+        ${note||null}::text,
+        ${payoutReference||null}::varchar(160)
       )
-    \`);
+    `);
     const result=rows[0];
     if(!result)return jsonError("Permintaan penarikan tidak ditemukan.",404);
 

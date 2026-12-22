@@ -83,9 +83,9 @@ Panel admin tetap tidak menangani deposit. Penarikan tetap melalui alur admin ya
 
 ## Urutan rilis database dan aplikasi
 
-1. Pastikan migrasi `0001` sampai `0005` telah diterapkan.
-2. Terapkan `0006_withdrawal_reservation_ledger.sql` sebelum rilis kode yang memanggil `create_withdrawal_request` dan `review_withdrawal_request`.
-3. Setelah migrasi berhasil, masukkan variabel Vercel, lalu deploy commit `main`.
+1. Pastikan migrasi `0001` sampai `0006` telah diterapkan, termasuk `0006_google_oauth_transactions.sql`.
+2. Terapkan `0007_withdrawal_reservation_ledger.sql` sebelum merilis kode yang memanggil `create_withdrawal_request` dan `review_withdrawal_request`.
+3. Setelah migrasi berhasil, verifikasi environment Vercel lalu deploy commit `main`.
 4. Jalankan smoke test: login, saldo wallet, deposit Dipayuk sandbox/live, callback, penarikan tidak melebihi saldo, penolakan mengembalikan saldo, dan settlement Admin dengan referensi transfer.
 
 ## Endpoint utama
@@ -143,7 +143,8 @@ Migrasi:
 - `0003_demo_examples.sql`: contoh produk, valuasi, dan investor yang terisolasi.
 - `0004_google_admin_gateway.sql`: role, Google identity, audit admin, payment intent, dan gateway event.
 - `0005_dipayuk_qris.sql`: settlement QRIS, saldo wallet, dan ledger fee.
-- `0006_withdrawal_reservation_ledger.sql`: reservasi saldo withdrawal, pengembalian dana saat ditolak, dan jurnal settlement saat Admin mencatat transfer selesai.
+- `0006_google_oauth_transactions.sql`: penyimpanan state, nonce, dan PKCE Google OAuth di server.
+- `0007_withdrawal_reservation_ledger.sql`: reservasi saldo withdrawal, pengembalian dana saat ditolak, dan jurnal settlement saat Admin mencatat transfer selesai.
 
 Data demo disimpan di tabel `demo_*` dan membawa label `CONTOH DEMO`. Data ini tidak digunakan dalam perhitungan saldo atau portofolio aktual.
 
@@ -152,7 +153,7 @@ Data demo disimpan di tabel `demo_*` dan membawa label `CONTOH DEMO`. Data ini t
 - Google OAuth: kode sudah ada, tetapi kredensial OAuth harus tersedia di environment.
 - Admin: email Google terverifikasi harus dicantumkan di `ADMIN_EMAILS`.
 - Deposit: adapter Dipayuk tersedia; API key merchant dan migrasi 0005 diperlukan untuk aktivasi.
-- Withdrawal: nominal divalidasi terhadap saldo tersedia dan dicadangkan secara atomik. Penolakan mengembalikan dana ke wallet; Admin hanya menandai selesai setelah transfer manual dilakukan dan referensinya dicatat. Bank transfer otomatis belum terintegrasi.
+- Withdrawal: endpoint aplikasi telah memanggil fungsi reservasi dan review ledger; fungsi tersebut baru tersedia setelah migrasi `0007_withdrawal_reservation_ledger.sql` diterapkan. Penolakan mengembalikan dana ke wallet; Admin hanya menandai selesai setelah transfer manual dilakukan dan referensinya dicatat. Bank transfer otomatis belum terintegrasi.
 - Produk dan valuasi aktual: katalog tetap hanya menampilkan produk dan valuasi aktual yang telah dipublikasikan dan disetujui.
 - Deployment production dan domain custom harus diverifikasi pada project Vercel.
 

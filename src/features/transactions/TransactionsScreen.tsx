@@ -77,7 +77,7 @@ export function TransactionsScreen() {
                   <div className="activity-description"><strong>{item.title}</strong><span>{item.category} · {formatDate(item.occurredAt)}</span></div>
                   <strong className={item.direction === "income" ? "activity-amount" : "activity-amount expense-amount"}>{item.direction === "income" ? "+" : "−"}{formatIDR(item.amount)}</strong>
                 </div>
-              )) : <div className="empty-activity large-empty"><span className="empty-activity-icon">◷</span><strong>Belum ada transaksi</strong><p>Tambahkan catatan dari dashboard.</p><Link href="/" className="outline-link">Kembali ke dashboard</Link></div>}
+              )) : <div className="empty-activity large-empty"><span className="empty-activity-icon">◷</span><strong>Belum ada transaksi</strong><p>Tambahkan catatan dari dashboard.</p><Link href="/dashboard" className="outline-link">Kembali ke dashboard</Link></div>}
             </div>
           </section>
         </>

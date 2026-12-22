@@ -1,14 +1,18 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export default function Navbar() {
   return (
     <header className="app-topbar">
       <Link href="/" className="brand-lockup" aria-label="AMD Quantum beranda">
-        <span className="brand-mark" aria-hidden="true">AQ</span>
-        <span className="brand-copy">
-          <strong>AMD Quantum</strong>
-          <span>INVESTMENT MARKETPLACE</span>
-        </span>
+        <Image
+          src="/assets/amd-logo.svg"
+          alt="AMD Quantum"
+          width={175}
+          height={53}
+          priority
+          className="h-9 w-auto"
+        />
       </Link>
       <nav className="navbar-links" aria-label="Navigasi halaman">
         <Link href="/dashboard">Dashboard</Link>

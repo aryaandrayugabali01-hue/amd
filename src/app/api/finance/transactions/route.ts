@@ -16,6 +16,8 @@ interface TransactionRow extends Record<string, unknown> {
   notes: string | null;
   occurredAt: string;
   createdAt: string;
+  status: string | null;
+  source: "deposit" | "withdrawal" | "withdrawal_refund" | "note";
 }
 
 export async function GET(request: Request) {
@@ -30,12 +32,87 @@ export async function GET(request: Request) {
 
     const sql = getDb();
     const rows = await queryRows<TransactionRow>(sql`
-      SELECT
-        id, direction, amount::text AS amount, currency, title, category, notes,
-        occurred_at AS "occurredAt", created_at AS "createdAt"
-      FROM finance_transactions
-      WHERE user_id = ${user.id}
-      ORDER BY occurred_at DESC, created_at DESC
+      SELECT id,direction,amount,currency,title,category,notes,
+        "occurredAt","createdAt",status,source
+      FROM (
+        SELECT
+          'deposit:' || p.id::text AS id,
+          'income'::text AS direction,
+          p.amount::text AS amount,
+          p.currency,
+          'Deposit QRIS'::text AS title,
+          'QRIS'::text AS category,
+          NULL::text AS notes,
+          CASE
+            WHEN p.status='pending' AND p.expires_at IS NOT NULL AND p.expires_at<=NOW()
+              THEN p.expires_at
+            ELSE COALESCE(p.paid_at,p.created_at)
+          END AS "occurredAt",
+          p.created_at AS "createdAt",
+          CASE
+            WHEN p.status='pending' AND p.expires_at IS NOT NULL AND p.expires_at<=NOW()
+              THEN 'expired'
+            ELSE p.status
+          END AS status,
+          'deposit'::text AS source
+        FROM payment_intents p
+        WHERE p.user_id=${user.id} AND p.provider='dipayuk'
+
+        UNION ALL
+
+        SELECT
+          'withdrawal:' || w.id::text AS id,
+          'expense'::text AS direction,
+          w.amount::text AS amount,
+          w.currency,
+          'Penarikan dana'::text AS title,
+          COALESCE(NULLIF(w.destination_bank,''),'Penarikan')::text AS category,
+          w.reference_note::text AS notes,
+          w.created_at AS "occurredAt",
+          w.created_at AS "createdAt",
+          w.status,
+          'withdrawal'::text AS source
+        FROM cash_movement_requests w
+        WHERE w.user_id=${user.id} AND w.direction='withdrawal'
+
+        UNION ALL
+
+        SELECT
+          'withdrawal-refund:' || w.id::text AS id,
+          'income'::text AS direction,
+          w.amount::text AS amount,
+          w.currency,
+          'Pengembalian dana penarikan'::text AS title,
+          COALESCE(NULLIF(w.destination_bank,''),'Penarikan')::text AS category,
+          w.review_note::text AS notes,
+          COALESCE(w.reviewed_at,w.updated_at) AS "occurredAt",
+          w.created_at AS "createdAt",
+          'returned'::text AS status,
+          'withdrawal_refund'::text AS source
+        FROM cash_movement_requests w
+        WHERE w.user_id=${user.id}
+          AND w.direction='withdrawal'
+          AND w.status='rejected'
+          AND w.release_journal_id IS NOT NULL
+
+        UNION ALL
+
+        SELECT
+          'note:' || t.id::text AS id,
+          t.direction,
+          t.amount::text AS amount,
+          t.currency,
+          t.title,
+          t.category,
+          t.notes,
+          t.occurred_at AS "occurredAt",
+          t.created_at AS "createdAt",
+          NULL::text AS status,
+          'note'::text AS source
+        FROM finance_transactions t
+        WHERE t.user_id=${user.id}
+      ) activity
+      ORDER BY "occurredAt" DESC,"createdAt" DESC
       LIMIT ${limit}
     `);
 

@@ -64,7 +64,7 @@ Role admin hanya diberikan kepada email Google terverifikasi yang dicantumkan di
 Deposit memakai API resmi yang didokumentasikan Dipayuk:
 - API base: `https://www.dipayuk.com/api`
 - Create invoice: `GET /create` dengan amount, ref, callback_url dan API key.
-- Checkout menggunakan `pay_url` HTTPS yang dikembalikan gateway.
+- Layar checkout internal hanya menampilkan QRIS dari `qris_image` dan total tagihan dari `total`; checkout tidak menampilkan branding atau tombol gateway.
 - Webhook: `POST /api/payments/dipayuk/webhook`.
 - Header callback: `X-Dipay-Signature`, diverifikasi sebagai HMAC-SHA256 dari raw request body menggunakan API key merchant.
 - Hanya event `invoice.paid` dengan status paid, reference dan nominal yang cocok yang diproses.
@@ -77,16 +77,17 @@ Environment wajib:
 
 Callback URL yang dikirim saat membuat tagihan mengikuti origin aplikasi yang menerima permintaan, sehingga preview dan production memiliki callback masing-masing.
 
-Skema payment intent, event gateway dan fungsi settlement ditambahkan pada migrasi `0005_dipayuk_qris.sql`. Jalankan migrasi tersebut pada database AMD Quantum sebelum mengaktifkan API key.
+Skema payment intent, event gateway dan fungsi settlement ditambahkan pada migrasi `0005_dipayuk_qris.sql`. Migrasi `0008_dipayuk_settlement_validation.sql` mewajibkan `net + fee` sama persis dengan nominal pokok deposit sebelum wallet dikreditkan.
 
 Panel admin tetap tidak menangani deposit. Penarikan tetap melalui alur admin yang sudah ada; persetujuan dan pencatatan referensi transfer bukan transfer bank otomatis.
 
 ## Urutan rilis database dan aplikasi
 
 1. Pastikan migrasi `0001` sampai `0006` telah diterapkan, termasuk `0006_google_oauth_transactions.sql`.
-2. Terapkan `0007_withdrawal_reservation_ledger.sql` sebelum merilis kode yang memanggil `create_withdrawal_request` dan `review_withdrawal_request`.
-3. Setelah migrasi berhasil, verifikasi environment Vercel lalu deploy commit `main`.
-4. Jalankan smoke test: login, saldo wallet, deposit Dipayuk sandbox/live, callback, penarikan tidak melebihi saldo, penolakan mengembalikan saldo, dan settlement Admin dengan referensi transfer.
+2. Terapkan `0007_withdrawal_reservation_ledger.sql` untuk alur reservasi dan settlement penarikan.
+3. Terapkan `0008_dipayuk_settlement_validation.sql` sebelum merilis kode callback yang menggunakan validasi settlement ketat.
+4. Setelah migrasi berhasil, verifikasi environment Vercel lalu deploy commit `main`.
+5. Jalankan smoke test: login, saldo wallet, invoice QRIS, callback live/sandbox, riwayat deposit, penarikan tidak melebihi saldo, penolakan mengembalikan saldo, dan settlement Admin.
 
 ## Endpoint utama
 
@@ -145,6 +146,7 @@ Migrasi:
 - `0005_dipayuk_qris.sql`: settlement QRIS, saldo wallet, dan ledger fee.
 - `0006_google_oauth_transactions.sql`: penyimpanan state, nonce, dan PKCE Google OAuth di server.
 - `0007_withdrawal_reservation_ledger.sql`: reservasi saldo withdrawal, pengembalian dana saat ditolak, dan jurnal settlement saat Admin mencatat transfer selesai.
+- `0008_dipayuk_settlement_validation.sql`: validasi rekonsiliasi net dan fee gateway sebelum kredit wallet.
 
 Data demo disimpan di tabel `demo_*` dan membawa label `CONTOH DEMO`. Data ini tidak digunakan dalam perhitungan saldo atau portofolio aktual.
 
@@ -152,7 +154,7 @@ Data demo disimpan di tabel `demo_*` dan membawa label `CONTOH DEMO`. Data ini t
 
 - Google OAuth: kode sudah ada, tetapi kredensial OAuth harus tersedia di environment.
 - Admin: email Google terverifikasi harus dicantumkan di `ADMIN_EMAILS`.
-- Deposit: adapter Dipayuk tersedia; API key merchant dan migrasi 0005 diperlukan untuk aktivasi.
+- Deposit: adapter Dipayuk tersedia; API key merchant dan migrasi 0005 serta 0008 diperlukan untuk settlement QRIS.
 - Withdrawal: endpoint aplikasi telah memanggil fungsi reservasi dan review ledger; fungsi tersebut baru tersedia setelah migrasi `0007_withdrawal_reservation_ledger.sql` diterapkan. Penolakan mengembalikan dana ke wallet; Admin hanya menandai selesai setelah transfer manual dilakukan dan referensinya dicatat. Bank transfer otomatis belum terintegrasi.
 - Produk dan valuasi aktual: katalog tetap hanya menampilkan produk dan valuasi aktual yang telah dipublikasikan dan disetujui.
 - Deployment production dan domain custom harus diverifikasi pada project Vercel.

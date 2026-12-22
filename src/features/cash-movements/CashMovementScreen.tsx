@@ -21,8 +21,8 @@ const depositStatusLabel:Record<string,string>={
  pending:"Menunggu pembayaran",paid:"Dibayar",failed:"Gagal",expired:"Kedaluwarsa",cancelled:"Dibatalkan"
 };
 
-export function CashMovementScreen(){
- const [direction,setDirection]=useState<"deposit"|"withdrawal">("deposit");
+export function CashMovementScreen({initialDirection="deposit"}: {initialDirection?:"deposit"|"withdrawal"} = {}){
+ const [direction,setDirection]=useState<"deposit"|"withdrawal">(initialDirection);
  const [amount,setAmount]=useState("");
  const [destinationBank,setDestinationBank]=useState("");
  const [destinationAccountName,setDestinationAccountName]=useState("");

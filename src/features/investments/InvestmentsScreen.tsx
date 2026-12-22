@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect,useState,type FormEvent } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { ProfitTicker } from "@/components/ProfitTicker";
 import { formatIDR,formatDate } from "@/lib/format";
 
 interface Product {
@@ -116,6 +117,8 @@ export function InvestmentsScreen(){
    <h1>Peluang <span>investasi</span></h1>
    <p>Produk aktual, portofolio, dan contoh visual dipisahkan.</p>
   </section>
+
+  <ProfitTicker />
 
   <div className="investment-actions">
    <Link href="/profil-risiko" className="action-link">Profil risiko <span>→</span></Link>

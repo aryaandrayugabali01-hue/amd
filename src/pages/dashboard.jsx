@@ -1,5 +1,5 @@
 import { InvestmentsScreen } from "@/features/investments/InvestmentsScreen";
 
-export default function HomePage() {
+export default function DashboardPage() {
   return <InvestmentsScreen />;
 }

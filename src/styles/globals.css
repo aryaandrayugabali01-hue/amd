@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 * {
   box-sizing: border-box;
 }
@@ -1607,3 +1611,101 @@ a {
 }
 
 .admin-profile-link .settings-value { margin-left: auto; }
+
+
+/* Shared AMD Quantum navigation and server-backed balance ticker */
+.navbar-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.navbar-links a {
+  color: var(--amd-silver);
+  font-size: 9px;
+  font-weight: 750;
+}
+.navbar-links a:hover,
+.navbar-links a:focus-visible {
+  color: var(--amd-neon-cyan);
+}
+.profit-ticker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 20px;
+  padding: 13px 14px;
+  border: 1px solid rgb(0 229 255 / 22%);
+  border-radius: 13px;
+  background: linear-gradient(110deg, rgb(0 31 63 / 90%), rgb(9 52 86 / 78%));
+}
+.profit-ticker-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.profit-ticker-label {
+  color: var(--amd-silver-muted);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 1.2px;
+}
+.profit-ticker-value {
+  color: var(--amd-text-primary);
+  font-size: 17px;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+.profit-ticker-note {
+  color: var(--amd-silver-muted);
+  font-size: 8px;
+  line-height: 1.4;
+}
+.profit-ticker-status {
+  flex: 0 0 auto;
+  color: var(--amd-neon-cyan);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .6px;
+}
+.corporate-footer {
+  margin: 28px 0 10px;
+  padding: 17px 4px 8px;
+  border-top: 1px solid var(--amd-border);
+  text-align: center;
+}
+.corporate-footer strong {
+  color: var(--amd-silver-bright);
+  font-size: 10px;
+  letter-spacing: .5px;
+}
+.corporate-footer p {
+  margin: 6px auto 11px;
+  max-width: 310px;
+  color: var(--amd-silver-muted);
+  font-size: 8px;
+  line-height: 1.6;
+}
+.corporate-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+}
+.corporate-footer-links a {
+  color: var(--amd-neon-cyan);
+  font-size: 8px;
+  font-weight: 750;
+}
+.corporate-footer small {
+  display: block;
+  margin-top: 11px;
+  color: #71869b;
+  font-size: 8px;
+}
+@media (max-width: 380px) {
+  .navbar-links { gap: 8px; }
+  .navbar-links a { font-size: 8px; }
+  .profit-ticker-value { font-size: 14px; }
+}

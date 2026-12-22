@@ -142,3 +142,21 @@ Data demo disimpan di tabel `demo_*` dan membawa label `CONTOH DEMO`. Data ini t
 - Mobile-first, satu kolom, lebar fokus 320–480 CSS px.
 - Navy `#001F3F`, silver `#C0C7D1`, neon cyan `#00E5FF`.
 - Navigasi bawah: Beranda, Aktivitas, Profil.
+
+
+## Struktur aplikasi
+
+Antarmuka halaman menggunakan Next.js Pages Router pada `src/pages/`:
+- `index.jsx`: marketplace/landing.
+- `login.jsx`: login.
+- `dashboard.jsx`: dashboard investor.
+- `deposit.jsx`: checkout Dipayuk.
+- `withdraw.jsx`: pengajuan penarikan.
+
+Komponen bersama berada di `src/components/` dan stylesheet utama berada di
+`src/styles/globals.css`. API, webhook, halaman Admin, dan rute App Router
+yang sudah ada tetap berada di `src/app/`. Aplikasi memakai kedua router
+Next.js secara berdampingan; jalur halaman tidak diduplikasi.
+
+`ProfitTicker` membaca saldo tersedia dari endpoint wallet aktual
+`GET /api/payments/deposit`. Nilainya tidak dibuat dari animasi atau data demo.

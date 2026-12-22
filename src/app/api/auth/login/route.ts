@@ -53,10 +53,11 @@ export async function POST(request: Request) {
       return jsonError("Email atau kata sandi salah.", 401);
     }
 
-    await createUserSession(user.id);
-    return NextResponse.json({
+    const response=NextResponse.json({
       user: { id: user.id, email: user.email, displayName: user.displayName },
     });
+    await createUserSession(user.id,response);
+    return response;
   } catch (error) {
     console.error("Login failed", error);
     return jsonError("Login gagal. Periksa konfigurasi server.", 500);

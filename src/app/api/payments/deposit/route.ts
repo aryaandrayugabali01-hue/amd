@@ -164,7 +164,7 @@ export async function POST(request:Request){
         const qrImage=providerQrImageUrl(existing[0].qrImage);
         if(!qrImage)return jsonError("Kode QRIS untuk invoice ini tidak tersedia. Buat tagihan baru.",409);
         return NextResponse.json({
-          status:"pending",invoiceId:existing[0].providerReference,
+          status:"pending",invoiceId:existing[0].providerReference,paymentIntentId:existing[0].id,
           amount:existing[0].amount,total:parseInteger(existing[0].total)||existing[0].amount,
           expiresAt:existing[0].expiresAt,qrImage,duplicate:true
         });
@@ -231,6 +231,7 @@ export async function POST(request:Request){
     return NextResponse.json({
       status:saved[0].status,
       invoiceId,
+      paymentIntentId,
       amount,
       total:parseInteger(invoice.total)||amount,
       expiresAt,

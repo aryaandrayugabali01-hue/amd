@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 const features = [
   {
@@ -25,13 +26,14 @@ export default function LandingPage() {
 
       <nav className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between border-b border-white/10 px-5 py-5 sm:px-8 lg:px-12">
         <Link href="/" className="flex items-center gap-3" aria-label="AMD Quantum beranda">
-          <span className="grid h-11 w-11 place-items-center rounded-xl border border-quantum-neon/40 bg-quantum-blue text-sm font-black tracking-tight text-quantum-neon shadow-[0_0_24px_rgba(0,242,255,0.12)]">
-            AQ
-          </span>
-          <span className="grid gap-1">
-            <strong className="text-base font-extrabold tracking-[0.12em] sm:text-lg">AMD QUANTUM</strong>
-            <span className="text-[9px] font-semibold tracking-[0.23em] text-slate-400">INVESTMENT MARKETPLACE</span>
-          </span>
+          <Image
+            src="/assets/amd-logo.svg"
+            alt="AMD Quantum"
+            width={210}
+            height={63}
+            priority
+            className="h-10 w-auto"
+          />
         </Link>
 
         <div className="flex items-center gap-3 sm:gap-6">
@@ -162,7 +164,13 @@ export default function LandingPage() {
       </section>
 
       <footer className="relative z-10 border-t border-white/10 px-5 py-8 text-center sm:px-8">
-        <p className="text-sm font-extrabold tracking-[0.18em] text-white">AMD QUANTUM</p>
+        <Image
+          src="/assets/amd-logo.svg"
+          alt="AMD Quantum"
+          width={175}
+          height={53}
+          className="mx-auto h-9 w-auto"
+        />
         <p className="mx-auto mt-3 max-w-2xl text-xs leading-6 text-slate-500">
           Seluruh investasi memiliki risiko. Nilai dapat berubah dan hasil tidak dijamin.
           Data contoh yang muncul dalam platform diberi label contoh/demo dan terpisah dari saldo aktual.

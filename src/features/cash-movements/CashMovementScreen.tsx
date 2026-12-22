@@ -25,6 +25,14 @@ interface DepositInvoice {
   paidAt:string|null;
   sandbox:boolean;
 }
+interface PendingQrPayment {
+  id:string;
+  amount:string;
+  total:string;
+  status:"pending";
+  expiresAt:string|null;
+  qrImage:string;
+}
 const withdrawalStatusLabel:Record<string,string>={
   pending_review:"Menunggu pemeriksaan",
   approved:"Disetujui admin",
@@ -56,6 +64,7 @@ export function CashMovementScreen({
   const [deposits,setDeposits]=useState<DepositInvoice[]>([]);
   const [availableBalance,setAvailableBalance]=useState("0");
   const [gatewayReady,setGatewayReady]=useState(false);
+  const [pendingPayment,setPendingPayment]=useState<PendingQrPayment|null>(null);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [guest,setGuest]=useState(false);
@@ -83,6 +92,7 @@ export function CashMovementScreen({
         setDeposits((depositPayload.payments??[]) as DepositInvoice[]);
         setAvailableBalance(String(depositPayload.availableBalance??"0"));
         setGatewayReady(depositPayload.gatewayReady===true);
+        setPendingPayment((depositPayload.pendingPayment??null) as PendingQrPayment|null);
       }else{
         setGatewayReady(false);
       }
@@ -94,6 +104,39 @@ export function CashMovementScreen({
   }
 
   useEffect(()=>{void load();},[]);
+
+  useEffect(()=>{
+    if(!isDeposit||!pendingPayment)return;
+    let active=true;
+    const interval=window.setInterval(async()=>{
+      try{
+        const response=await fetch("/api/payments/deposit",{cache:"no-store"});
+        if(!response.ok)return;
+        const payload=await response.json();
+        const current=(payload.pendingPayment??null) as PendingQrPayment|null;
+        const history=(payload.payments??[]) as DepositInvoice[];
+        if(current?.id===pendingPayment.id){
+          if(active)setPendingPayment(current);
+          return;
+        }
+        const completed=history.find(item=>item.id===pendingPayment.id);
+        if(active){
+          setPendingPayment(null);
+          setDeposits(history);
+          setAvailableBalance(String(payload.availableBalance??"0"));
+          setNotice(completed?.status==="paid"
+            ?"Pembayaran diterima. Saldo wallet telah diperbarui."
+            :"Tagihan QRIS telah kedaluwarsa atau ditutup. Silakan buat tagihan baru.");
+        }
+      }catch{
+        // The displayed QR remains available while the status check is retried.
+      }
+    },5000);
+    return()=>{
+      active=false;
+      window.clearInterval(interval);
+    };
+  },[isDeposit,pendingPayment?.id]);
 
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -123,17 +166,27 @@ export function CashMovementScreen({
           await load();
           return;
         }
-        if(typeof payload.checkoutUrl==="string"){
-          const checkoutUrl=new URL(payload.checkoutUrl);
-          if(
-            checkoutUrl.protocol==="https:"&&
-            ["www.dipayuk.com","dipayuk.com"].includes(checkoutUrl.hostname.toLowerCase())
-          ){
-            window.location.assign(checkoutUrl.toString());
-            return;
+        let qrImage="";
+        try{
+          const candidate=new URL(typeof payload.qrImage==="string"?payload.qrImage:"");
+          if(candidate.protocol==="https:"&&["www.dipayuk.com","dipayuk.com"].includes(candidate.hostname.toLowerCase())){
+            qrImage=candidate.toString();
           }
+        }catch{
+          qrImage="";
         }
-        throw new Error("Dipayuk tidak mengembalikan tautan checkout yang valid.");
+        if(payload.status==="pending"&&qrImage&&typeof payload.invoiceId==="string"){
+          setPendingPayment({
+            id:payload.invoiceId,
+            amount:String(payload.amount??amount),
+            total:String(payload.total??payload.amount??amount),
+            status:"pending",
+            expiresAt:typeof payload.expiresAt==="string"?payload.expiresAt:null,
+            qrImage
+          });
+          return;
+        }
+        throw new Error("Kode QRIS belum tersedia untuk tagihan ini. Coba buat tagihan baru.");
       }
 
       const response=await fetch("/api/cash-movements",{
@@ -167,7 +220,22 @@ export function CashMovementScreen({
     ?{eyebrow:"PAYMENT CENTER",title:"Deposit",accent:"Saldo",description:"Buat tagihan QRIS melalui Dipayuk dan selesaikan pembayaran pada halaman gateway."}
     :{eyebrow:"FUNDS MANAGEMENT",title:"Penarikan",accent:"Dana",description:"Ajukan penarikan ke rekening tujuan. Admin akan memeriksa permintaan dan memperbarui statusnya."};
 
-  return <AppShell>
+  return <AppShell minimal={isDeposit&&pendingPayment!==null}>
+    {isDeposit&&pendingPayment?(
+      <section className="cash-qr-screen" aria-label="Pembayaran QRIS">
+        <div className="cash-qr-total">
+          <span>Total yang harus dibayar</span>
+          <strong>{formatIDR(pendingPayment.total||pendingPayment.amount)}</strong>
+        </div>
+        <img
+          className="cash-qr-image"
+          src={pendingPayment.qrImage}
+          alt="Kode QRIS pembayaran"
+          referrerPolicy="no-referrer"
+          draggable={false}
+        />
+      </section>
+    ):<>
     <section className="cash-page-heading">
       <div>
         <p className="eyebrow">{heading.eyebrow}</p>
@@ -363,5 +431,6 @@ export function CashMovementScreen({
         ?"Pembayaran dilakukan di halaman checkout Dipayuk. Pastikan nominal dan status invoice sesuai sebelum menyelesaikan pembayaran."
         :"Penarikan diproses melalui pemeriksaan Admin. Tidak ada biaya deposit verifikasi untuk membuka penarikan."}
     </p>
+    </>}
   </AppShell>;
 }

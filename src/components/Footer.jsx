@@ -1,9 +1,16 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export default function Footer() {
   return (
     <footer className="corporate-footer">
-      <strong>AMD QUANTUM</strong>
+      <Image
+        src="/assets/amd-logo.svg"
+        alt="AMD Quantum"
+        width={175}
+        height={53}
+        className="mx-auto h-9 w-auto"
+      />
       <p>
         Marketplace investasi dan pengelolaan akun. Nilai portofolio mengikuti
         valuasi yang tersedia pada sistem.

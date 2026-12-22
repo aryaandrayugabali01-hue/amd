@@ -13,7 +13,22 @@ interface FinanceTransaction {
   category: string;
   notes: string | null;
   occurredAt: string;
+  status: string | null;
+  source: "deposit" | "withdrawal" | "withdrawal_refund" | "note";
 }
+
+const transactionStatusLabel: Record<string, string> = {
+  pending: "Menunggu pembayaran",
+  paid: "Pembayaran diterima",
+  failed: "Pembayaran gagal",
+  expired: "Invoice kedaluwarsa",
+  cancelled: "Dibatalkan",
+  pending_review: "Menunggu pemeriksaan Admin",
+  approved: "Disetujui · dana dicadangkan",
+  rejected: "Ditolak · dana dikembalikan",
+  settled: "Transfer selesai",
+  returned: "Saldo dikembalikan",
+};
 
 export function TransactionsScreen() {
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
@@ -46,9 +61,9 @@ export function TransactionsScreen() {
   return (
     <AppShell>
       <section className="page-heading-block">
-        <p className="eyebrow">CATATAN PRIBADI</p>
+        <p className="eyebrow">RIWAYAT AKUN</p>
         <h1>Aktivitas <span>keuangan</span></h1>
-        <p>Riwayat pemasukan dan pengeluaran akun Anda.</p>
+        <p>Deposit QRIS, penarikan, pengembalian dana, dan catatan pribadi.</p>
       </section>
 
       {guest ? (
@@ -64,9 +79,9 @@ export function TransactionsScreen() {
       ) : (
         <>
           <section className="activity-summary-card">
-            <div><span className="summary-card-label">TOTAL CATATAN</span><strong>{transactions.length}</strong></div>
+            <div><span className="summary-card-label">TOTAL AKTIVITAS</span><strong>{transactions.length}</strong></div>
             <div className="summary-card-symbol">◷</div>
-            <p>Catatan ini berasal dari input akun dan disimpan di backend.</p>
+            <p>Riwayat digabung dari invoice QRIS, permintaan penarikan, dan catatan akun.</p>
           </section>
           <section className="content-section transactions-section">
             <div className="section-heading"><div><p className="eyebrow">HISTORY</p><h2>Semua transaksi</h2></div><span className="chart-tag">IDR</span></div>
@@ -74,10 +89,18 @@ export function TransactionsScreen() {
               {transactions.length > 0 ? transactions.map((item) => (
                 <div className="activity-row" key={item.id}>
                   <div className={item.direction === "income" ? "activity-icon" : "activity-icon expense-icon"}>{item.direction === "income" ? "↗" : "↘"}</div>
-                  <div className="activity-description"><strong>{item.title}</strong><span>{item.category} · {formatDate(item.occurredAt)}</span></div>
+                  <div className="activity-description">
+                    <strong>{item.title}</strong>
+                    <span>{item.category} · {formatDate(item.occurredAt)}</span>
+                    {item.source === "note"
+                      ? <small className="cash-status">Catatan pribadi · tidak mengubah saldo wallet</small>
+                      : item.status
+                        ? <small className={"cash-status " + item.status}>{transactionStatusLabel[item.status] ?? item.status}</small>
+                        : null}
+                  </div>
                   <strong className={item.direction === "income" ? "activity-amount" : "activity-amount expense-amount"}>{item.direction === "income" ? "+" : "−"}{formatIDR(item.amount)}</strong>
                 </div>
-              )) : <div className="empty-activity large-empty"><span className="empty-activity-icon">◷</span><strong>Belum ada transaksi</strong><p>Tambahkan catatan dari dashboard.</p><Link href="/dashboard" className="outline-link">Kembali ke dashboard</Link></div>}
+              )) : <div className="empty-activity large-empty"><span className="empty-activity-icon">◷</span><strong>Belum ada transaksi</strong><p>Aktivitas deposit dan penarikan akan muncul di sini setelah tercatat pada server.</p><Link href="/dashboard" className="outline-link">Kembali ke dashboard</Link></div>}
             </div>
           </section>
         </>

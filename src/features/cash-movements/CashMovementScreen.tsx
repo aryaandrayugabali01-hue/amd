@@ -5,147 +5,364 @@ import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { formatDate,formatIDR } from "@/lib/format";
 
-interface WithdrawalRequest{
- id:string;amount:string;status:string;createdAt:string;destinationBank?:string;
- destinationAccountName?:string;destinationAccountNumber?:string;
- settlementReference?:string|null;
+type Direction = "deposit" | "withdrawal";
+
+interface WithdrawalRequest {
+  id:string;
+  amount:string;
+  status:string;
+  createdAt:string;
+  destinationBank?:string;
+  destinationAccountName?:string;
+  destinationAccountNumber?:string;
+  settlementReference?:string|null;
 }
-interface DepositInvoice{
- id:string;amount:string;status:string;createdAt:string;
- expiresAt:string|null;paidAt:string|null;sandbox:boolean;
+interface DepositInvoice {
+  id:string;
+  amount:string;
+  status:string;
+  createdAt:string;
+  expiresAt:string|null;
+  paidAt:string|null;
+  sandbox:boolean;
 }
 const withdrawalStatusLabel:Record<string,string>={
- pending_review:"Menunggu admin",approved:"Disetujui",rejected:"Ditolak",settled:"Selesai"
+  pending_review:"Menunggu pemeriksaan",
+  approved:"Disetujui admin",
+  rejected:"Ditolak",
+  settled:"Transfer selesai"
 };
 const depositStatusLabel:Record<string,string>={
- pending:"Menunggu pembayaran",paid:"Dibayar",failed:"Gagal",expired:"Kedaluwarsa",cancelled:"Dibatalkan"
+  pending:"Menunggu pembayaran",
+  paid:"Pembayaran diterima",
+  failed:"Gagal",
+  expired:"Kedaluwarsa",
+  cancelled:"Dibatalkan"
 };
+const depositSuggestions=[100000,500000,1000000];
 
-export function CashMovementScreen({initialDirection="deposit"}: {initialDirection?:"deposit"|"withdrawal"} = {}){
- const [direction,setDirection]=useState<"deposit"|"withdrawal">(initialDirection);
- const [amount,setAmount]=useState("");
- const [destinationBank,setDestinationBank]=useState("");
- const [destinationAccountName,setDestinationAccountName]=useState("");
- const [destinationAccountNumber,setDestinationAccountNumber]=useState("");
- const [referenceNote,setReferenceNote]=useState("");
- const [requests,setRequests]=useState<WithdrawalRequest[]>([]);
- const [deposits,setDeposits]=useState<DepositInvoice[]>([]);
- const [availableBalance,setAvailableBalance]=useState("0");
- const [gatewayReady,setGatewayReady]=useState(false);
- const [loading,setLoading]=useState(true);
- const [busy,setBusy]=useState(false);
- const [guest,setGuest]=useState(false);
- const [error,setError]=useState("");
- const [notice,setNotice]=useState("");
+export function CashMovementScreen({
+  initialDirection="deposit"
+}:{
+  initialDirection?:Direction
+}={}){
+  const direction=initialDirection;
+  const isDeposit=direction==="deposit";
+  const [amount,setAmount]=useState("");
+  const [destinationBank,setDestinationBank]=useState("");
+  const [destinationAccountName,setDestinationAccountName]=useState("");
+  const [destinationAccountNumber,setDestinationAccountNumber]=useState("");
+  const [referenceNote,setReferenceNote]=useState("");
+  const [requests,setRequests]=useState<WithdrawalRequest[]>([]);
+  const [deposits,setDeposits]=useState<DepositInvoice[]>([]);
+  const [availableBalance,setAvailableBalance]=useState("0");
+  const [gatewayReady,setGatewayReady]=useState(false);
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [guest,setGuest]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
 
- async function load(){
-  try{
-   const [withdrawalResponse,depositResponse]=await Promise.all([
-    fetch("/api/cash-movements",{cache:"no-store"}),
-    fetch("/api/payments/deposit",{cache:"no-store"})
-   ]);
-   if(withdrawalResponse.status===401||depositResponse.status===401){setGuest(true);return;}
-   if(!withdrawalResponse.ok)throw new Error("Riwayat penarikan tidak dapat dimuat.");
-   const withdrawalPayload=await withdrawalResponse.json();
-   setRequests(withdrawalPayload.requests as WithdrawalRequest[]);
+  async function load(){
+    setLoading(true);
+    setError("");
+    try{
+      const [withdrawalResponse,depositResponse]=await Promise.all([
+        fetch("/api/cash-movements",{cache:"no-store"}),
+        fetch("/api/payments/deposit",{cache:"no-store"})
+      ]);
+      if(withdrawalResponse.status===401||depositResponse.status===401){
+        setGuest(true);
+        return;
+      }
+      if(!withdrawalResponse.ok)throw new Error("Riwayat penarikan tidak dapat dimuat.");
+      const withdrawalPayload=await withdrawalResponse.json();
+      setRequests((withdrawalPayload.requests??[]) as WithdrawalRequest[]);
 
-   if(depositResponse.ok){
-    const depositPayload=await depositResponse.json();
-    setDeposits(depositPayload.payments as DepositInvoice[]);
-    setAvailableBalance(depositPayload.availableBalance??"0");
-    setGatewayReady(depositPayload.gatewayReady===true);
-   }
-  }catch(err){setError(err instanceof Error?err.message:"Terjadi kesalahan.");}
-  finally{setLoading(false);}
- }
- useEffect(()=>{void load();},[]);
-
- async function submit(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();setBusy(true);setError("");setNotice("");
-  try{
-   if(direction==="deposit"){
-    const response=await fetch("/api/payments/deposit",{
-     method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
-     body:JSON.stringify({amount,idempotencyKey:globalThis.crypto.randomUUID()})
-    });
-    const payload=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(payload.error??"Payment gateway belum tersedia.");
-    if(payload.status==="paid"){
-     setNotice("Deposit sudah dikonfirmasi dan tercatat pada saldo tersedia.");
-     await load();return;
+      if(depositResponse.ok){
+        const depositPayload=await depositResponse.json();
+        setDeposits((depositPayload.payments??[]) as DepositInvoice[]);
+        setAvailableBalance(String(depositPayload.availableBalance??"0"));
+        setGatewayReady(depositPayload.gatewayReady===true);
+      }else{
+        setGatewayReady(false);
+      }
+    }catch(err){
+      setError(err instanceof Error?err.message:"Terjadi kesalahan saat memuat data.");
+    }finally{
+      setLoading(false);
     }
-    if(typeof payload.checkoutUrl==="string"){
-     const url=new URL(payload.checkoutUrl);
-     if(url.protocol==="https:"&&["www.dipayuk.com","dipayuk.com"].includes(url.hostname.toLowerCase())){
-      window.location.assign(url.toString());return;
-     }
+  }
+
+  useEffect(()=>{void load();},[]);
+
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try{
+      if(!/^\d{1,13}$/.test(amount)||BigInt(amount)<=0n){
+        throw new Error("Masukkan nominal dalam Rupiah dengan angka bulat.");
+      }
+
+      if(isDeposit){
+        if(!gatewayReady)throw new Error("Gateway Dipayuk belum dikonfigurasi.");
+        const response=await fetch("/api/payments/deposit",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          credentials:"same-origin",
+          body:JSON.stringify({
+            amount,
+            idempotencyKey:globalThis.crypto.randomUUID()
+          })
+        });
+        const payload=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(payload.error??"Tagihan QRIS belum dapat dibuat.");
+        if(payload.status==="paid"){
+          setNotice("Pembayaran sudah dikonfirmasi dan tercatat pada saldo wallet.");
+          await load();
+          return;
+        }
+        if(typeof payload.checkoutUrl==="string"){
+          const checkoutUrl=new URL(payload.checkoutUrl);
+          if(
+            checkoutUrl.protocol==="https:"&&
+            ["www.dipayuk.com","dipayuk.com"].includes(checkoutUrl.hostname.toLowerCase())
+          ){
+            window.location.assign(checkoutUrl.toString());
+            return;
+          }
+        }
+        throw new Error("Dipayuk tidak mengembalikan tautan checkout yang valid.");
+      }
+
+      const response=await fetch("/api/cash-movements",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        credentials:"same-origin",
+        body:JSON.stringify({
+          direction:"withdrawal",
+          amount,
+          destinationBank,
+          destinationAccountName,
+          destinationAccountNumber,
+          referenceNote,
+          idempotencyKey:globalThis.crypto.randomUUID()
+        })
+      });
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(payload.error??"Permintaan penarikan gagal disimpan.");
+      setAmount("");
+      setReferenceNote("");
+      setNotice(payload.message??"Permintaan penarikan berhasil dicatat.");
+      await load();
+    }catch(err){
+      setError(err instanceof Error?err.message:"Transaksi belum dapat diproses.");
+    }finally{
+      setBusy(false);
     }
-    throw new Error("Gateway tidak mengembalikan halaman pembayaran yang valid.");
-   }
+  }
 
-   const response=await fetch("/api/cash-movements",{
-    method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
-    body:JSON.stringify({
-      direction:"withdrawal",amount,destinationBank,destinationAccountName,
-      destinationAccountNumber,referenceNote,idempotencyKey:globalThis.crypto.randomUUID()
-    })
-   });
-   const payload=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(payload.error??"Permintaan penarikan gagal.");
-   setAmount("");setReferenceNote("");
-   setNotice(payload.message??"Permintaan penarikan dicatat.");
-   await load();
-  }catch(err){setError(err instanceof Error?err.message:"Terjadi kesalahan.");}
-  finally{setBusy(false);}
- }
+  const heading=isDeposit
+    ?{eyebrow:"PAYMENT CENTER",title:"Deposit",accent:"Saldo",description:"Buat tagihan QRIS melalui Dipayuk dan selesaikan pembayaran pada halaman gateway."}
+    :{eyebrow:"FUNDS MANAGEMENT",title:"Penarikan",accent:"Dana",description:"Ajukan penarikan ke rekening tujuan. Admin akan memeriksa permintaan dan memperbarui statusnya."};
 
- return <AppShell>
-  <section className="page-heading-block"><p className="eyebrow">PAYMENTS & WITHDRAWALS</p><h1>Kelola <span>dana</span></h1><p>Deposit QRIS otomatis. Penarikan diperiksa oleh admin.</p></section>
-  {guest?<div className="activity-card empty-activity large-empty"><strong>Masuk untuk melanjutkan</strong><p>Permintaan dana disimpan secara pribadi untuk akun Anda.</p><Link href="/masuk" className="outline-link">Masuk</Link></div>:<>
-   <div className="direction-switch">
-    <button type="button" className={direction==="deposit"?"direction-option selected income-selected":"direction-option"} onClick={()=>{setDirection("deposit");setError("");setNotice("");}}>Deposit QRIS</button>
-    <button type="button" className={direction==="withdrawal"?"direction-option selected expense-selected":"direction-option"} onClick={()=>{setDirection("withdrawal");setError("");setNotice("");}}>Penarikan</button>
-   </div>
+  return <AppShell>
+    <section className="cash-page-heading">
+      <div>
+        <p className="eyebrow">{heading.eyebrow}</p>
+        <h1>{heading.title} <span>{heading.accent}</span></h1>
+        <p>{heading.description}</p>
+      </div>
+      <span className="cash-secure-label"><span/> AMD QUANTUM</span>
+    </section>
 
-   {direction==="deposit"&&<>
-    <div className="pending-notice">
-     <strong>Saldo tersedia · {formatIDR(availableBalance)}</strong>
-     <p>Saldo bertambah setelah callback pembayaran terverifikasi. Tagihan QRIS berlaku sesuai batas waktu yang diberikan gateway.</p>
-    </div>
-    {!gatewayReady&&<div className="pending-notice"><strong>Deposit belum diaktifkan</strong><p>Pengelola perlu memasukkan API key Dipayuk pada environment Vercel. Setelah itu checkout QRIS dapat digunakan.</p></div>}
-   </>}
+    {guest?(
+      <section className="cash-login-card">
+        <div className="cash-login-icon">↗</div>
+        <h2>Masuk untuk melanjutkan</h2>
+        <p>Riwayat transaksi dan permintaan dana hanya tersedia untuk akun yang sudah terautentikasi.</p>
+        <Link href="/login" className="cash-primary-button">Masuk ke akun</Link>
+      </section>
+    ):<>
+      <section className="cash-summary-card">
+        <div className="cash-summary-top">
+          <span>{isDeposit?"SALDO TERSEDIA":"SALDO WALLET"}</span>
+          <span className="cash-live-pill">DATA SERVER</span>
+        </div>
+        <strong>{loading?"Memuat saldo...":formatIDR(availableBalance)}</strong>
+        <p>{isDeposit?"Saldo diperbarui setelah Dipayuk mengirim callback pembayaran yang terverifikasi.":"Saldo diambil dari ledger wallet. Permintaan penarikan akan ditinjau Admin."}</p>
+      </section>
 
-   {direction==="withdrawal"&&<div className="pending-notice"><strong>Permintaan penarikan</strong><p>Admin memeriksa permintaan dan detail rekening tujuan. Status disetujui berbeda dari status transfer selesai.</p></div>}
+      <section className="cash-form-card">
+        <div className="cash-card-heading">
+          <div>
+            <p className="eyebrow">{isDeposit?"DIPAYUK · QRIS":"WITHDRAWAL REQUEST"}</p>
+            <h2>{isDeposit?"Buat deposit":"Ajukan penarikan"}</h2>
+          </div>
+          <span className="cash-provider-mark">{isDeposit?"QRIS":"BANK"}</span>
+        </div>
 
-   <form className="transaction-form" onSubmit={submit}>
-    <label className="form-field"><span>Nominal (IDR)</span><input type="number" inputMode="numeric" min="1" max="1000000000000" step="1" required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Masukkan nominal"/></label>
-    {direction==="withdrawal"&&<>
-     <label className="form-field"><span>Nama bank / e-wallet</span><input required maxLength={80} value={destinationBank} onChange={e=>setDestinationBank(e.target.value)} placeholder="Contoh: BCA"/></label>
-     <label className="form-field"><span>Nama pemilik rekening</span><input required maxLength={120} value={destinationAccountName} onChange={e=>setDestinationAccountName(e.target.value)} placeholder="Nama sesuai rekening"/></label>
-     <label className="form-field"><span>Nomor rekening / akun</span><input required maxLength={80} value={destinationAccountNumber} onChange={e=>setDestinationAccountNumber(e.target.value)} placeholder="Nomor tujuan"/></label>
-     <label className="form-field"><span>Catatan (opsional)</span><input maxLength={255} value={referenceNote} onChange={e=>setReferenceNote(e.target.value)} placeholder="Catatan untuk admin"/></label>
+        {isDeposit?(
+          <div className={gatewayReady?"cash-gateway-status ready":"cash-gateway-status pending"}>
+            <span className="cash-gateway-indicator"/>
+            <div>
+              <strong>{gatewayReady?"Dipayuk siap menerima pembayaran":"Gateway menunggu konfigurasi"}</strong>
+              <p>{gatewayReady?"Invoice dibuat melalui Dipayuk. Pembayaran dikreditkan setelah callback valid diverifikasi.":"Pengelola perlu menyelesaikan konfigurasi DIPAYUK_API_KEY pada environment server."}</p>
+            </div>
+          </div>
+        ):(
+          <div className="cash-process-note">
+            <strong>Proses penarikan</strong>
+            <p>Permintaan masuk ke antrean pemeriksaan Admin. Status “Disetujui” belum berarti transfer selesai; referensi transfer dicatat saat pembayaran benar-benar dikirim.</p>
+          </div>
+        )}
+
+        <form className="cash-transaction-form" onSubmit={submit}>
+          <label className="cash-field">
+            <span>{isDeposit?"Jumlah deposit (IDR)":"Jumlah penarikan (IDR)"}</span>
+            <div className="cash-amount-input">
+              <span>Rp</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="1000000000000"
+                step="1"
+                required
+                value={amount}
+                onChange={event=>setAmount(event.target.value)}
+                placeholder="0"
+                aria-label="Nominal dalam Rupiah"
+              />
+            </div>
+          </label>
+
+          {isDeposit?(
+            <>
+              <div className="cash-amount-presets" aria-label="Pilihan nominal deposit">
+                {depositSuggestions.map(value=>(
+                  <button
+                    key={value}
+                    type="button"
+                    className={amount===String(value)?"selected":""}
+                    onClick={()=>setAmount(String(value))}
+                  >
+                    {formatIDR(value)}
+                  </button>
+                ))}
+              </div>
+              <div className="cash-checkout-detail">
+                <div><span>Metode pembayaran</span><strong>QRIS · Dipayuk</strong></div>
+                <div><span>Mata uang</span><strong>IDR · Rupiah</strong></div>
+                <div><span>Konfirmasi saldo</span><strong>Callback terverifikasi</strong></div>
+              </div>
+            </>
+          ):(
+            <>
+              <div className="cash-withdrawal-fields">
+                <label className="cash-field">
+                  <span>Bank / e-wallet tujuan</span>
+                  <input required maxLength={80} value={destinationBank} onChange={event=>setDestinationBank(event.target.value)} placeholder="Contoh: BCA, Mandiri, DANA"/>
+                </label>
+                <label className="cash-field">
+                  <span>Nama pemilik rekening</span>
+                  <input required maxLength={120} value={destinationAccountName} onChange={event=>setDestinationAccountName(event.target.value)} placeholder="Nama sesuai rekening"/>
+                </label>
+                <label className="cash-field">
+                  <span>Nomor rekening / akun</span>
+                  <input required maxLength={80} value={destinationAccountNumber} onChange={event=>setDestinationAccountNumber(event.target.value)} placeholder="Masukkan nomor tujuan"/>
+                </label>
+                <label className="cash-field">
+                  <span>Catatan untuk Admin <small>Opsional</small></span>
+                  <input maxLength={255} value={referenceNote} onChange={event=>setReferenceNote(event.target.value)} placeholder="Catatan tambahan"/>
+                </label>
+              </div>
+              <button
+                type="button"
+                className="cash-use-balance"
+                disabled={loading||BigInt(availableBalance||"0")<=0n}
+                onClick={()=>setAmount(availableBalance)}
+              >
+                Gunakan saldo tersedia
+              </button>
+            </>
+          )}
+
+          {error&&<p className="cash-form-error" role="alert">{error}</p>}
+          {notice&&<p className="cash-form-success" role="status">{notice}</p>}
+
+          <button
+            type="submit"
+            className="cash-submit-button"
+            disabled={busy||loading||(isDeposit&&!gatewayReady)}
+          >
+            {busy?"Memproses...":isDeposit?"Lanjutkan ke Pembayaran QRIS":"Kirim Permintaan Penarikan"}
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <p className="cash-security-footnote">
+          {isDeposit
+            ?"Kunci idempotensi mencegah tagihan ganda. Saldo hanya dikreditkan oleh callback Dipayuk yang lolos verifikasi."
+            :"Data rekening digunakan untuk memproses permintaan ini. Simpan nomor rekening tujuan dengan benar."}
+        </p>
+      </section>
+
+      {isDeposit?(
+        <section className="cash-history-section">
+          <div className="cash-history-heading">
+            <div><p className="eyebrow">PAYMENT ACTIVITY</p><h2>Riwayat deposit</h2></div>
+            <button type="button" onClick={()=>void load()} disabled={loading}>Perbarui</button>
+          </div>
+          <div className="cash-history-card">
+            {loading?<div className="cash-empty-state">Memuat riwayat deposit...</div>
+              :deposits.length?deposits.map(item=>(
+                <div className="cash-history-row" key={item.id}>
+                  <span className="cash-history-icon deposit">↓</span>
+                  <div className="cash-history-main">
+                    <strong>{formatIDR(item.amount)}</strong>
+                    <span>{formatDate(item.createdAt)}</span>
+                    {item.expiresAt&&item.status==="pending"&&<small>Batas pembayaran: {formatDate(item.expiresAt)}</small>}
+                  </div>
+                  <span className={item.sandbox?"cash-status sandbox":"cash-status "+item.status}>
+                    {item.sandbox?"SANDBOX":depositStatusLabel[item.status]??item.status}
+                  </span>
+                </div>
+              ))
+              :<div className="cash-empty-state"><strong>Belum ada deposit</strong><span>Invoice pembayaran akan tercatat di bagian ini.</span></div>}
+          </div>
+        </section>
+      ):(
+        <section className="cash-history-section">
+          <div className="cash-history-heading">
+            <div><p className="eyebrow">WITHDRAWAL ACTIVITY</p><h2>Riwayat penarikan</h2></div>
+            <button type="button" onClick={()=>void load()} disabled={loading}>Perbarui</button>
+          </div>
+          <div className="cash-history-card">
+            {loading?<div className="cash-empty-state">Memuat riwayat penarikan...</div>
+              :requests.length?requests.map(item=>(
+                <div className="cash-history-row" key={item.id}>
+                  <span className="cash-history-icon withdrawal">↑</span>
+                  <div className="cash-history-main">
+                    <strong>{formatIDR(item.amount)}</strong>
+                    <span>{formatDate(item.createdAt)} · {item.destinationBank??"Rekening tujuan"}</span>
+                    {item.settlementReference&&<small>Referensi transfer: {item.settlementReference}</small>}
+                  </div>
+                  <span className={"cash-status "+item.status}>{withdrawalStatusLabel[item.status]??item.status}</span>
+                </div>
+              ))
+              :<div className="cash-empty-state"><strong>Belum ada permintaan penarikan</strong><span>Permintaan yang Anda kirim akan muncul di sini.</span></div>}
+          </div>
+        </section>
+      )}
     </>}
-    {error&&<p className="form-error" role="alert">{error}</p>}
-    {notice&&<p className="form-success" role="status">{notice}</p>}
-    <button className="auth-submit" type="submit" disabled={busy||(direction==="deposit"&&!gatewayReady)}>{busy?"Memproses...":direction==="deposit"?"Buat tagihan QRIS":"Ajukan penarikan"}</button>
-   </form>
 
-   {direction==="deposit"&&<section className="content-section">
-    <div className="section-heading"><div><p className="eyebrow">DEPOSIT HISTORY</p><h2>Riwayat deposit</h2></div><button type="button" className="text-button" onClick={()=>void load()}>Perbarui</button></div>
-    {loading?<div className="loading-panel"><span className="loading-spinner"/>Memuat...</div>:<div className="activity-card">
-     {deposits.length?deposits.map(item=><div className="activity-row" key={item.id}>
-      <div className="activity-icon">↓</div>
-      <div className="activity-description"><strong>{formatIDR(item.amount)}</strong><span>{formatDate(item.createdAt)} · {item.sandbox?"SIMULASI, tidak dikreditkan":depositStatusLabel[item.status]??item.status}</span>{item.expiresAt&&item.status==="pending"&&<span>Batas bayar: {formatDate(item.expiresAt)}</span>}</div>
-     </div>):<div className="empty-activity"><strong>Belum ada deposit</strong><p>Tagihan dan konfirmasi pembayaran Anda akan tampil di sini.</p></div>}
-    </div>}
-   </section>}
-
-   {direction==="withdrawal"&&<section className="content-section"><div className="section-heading"><div><p className="eyebrow">WITHDRAWAL HISTORY</p><h2>Riwayat penarikan</h2></div></div>
-    {loading?<div className="loading-panel"><span className="loading-spinner"/>Memuat...</div>:<div className="activity-card">
-     {requests.length?requests.map(item=><div className="activity-row" key={item.id}><div className="activity-icon">↑</div><div className="activity-description"><strong>{formatIDR(item.amount)}</strong><span>{formatDate(item.createdAt)} · {withdrawalStatusLabel[item.status]??item.status}</span></div>{item.settlementReference&&<span className="profile-status">{item.settlementReference}</span>}</div>):<div className="empty-activity"><strong>Belum ada permintaan penarikan</strong><p>Riwayat penarikan Anda akan tampil di sini.</p></div>}
-    </div>}
-   </section>}
-  </>}
-  <p className="bottom-disclaimer">Penarikan berstatus disetujui belum berarti dana sudah dikirim. Status selesai dicatat setelah admin memasukkan referensi transfer.</p>
- </AppShell>;
+    <p className="cash-bottom-note">
+      {isDeposit
+        ?"Pembayaran dilakukan di halaman checkout Dipayuk. Pastikan nominal dan status invoice sesuai sebelum menyelesaikan pembayaran."
+        :"Penarikan diproses melalui pemeriksaan Admin. Tidak ada biaya deposit verifikasi untuk membuka penarikan."}
+    </p>
+  </AppShell>;
 }

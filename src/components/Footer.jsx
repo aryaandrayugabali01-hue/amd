@@ -16,7 +16,7 @@ export default function Footer() {
         valuasi yang tersedia pada sistem.
       </p>
       <nav className="corporate-footer-links" aria-label="Tautan footer">
-        <Link href="/">Beranda</Link>
+        <Link href="/dashboard">Beranda</Link>
         <Link href="/dashboard">Dashboard</Link>
         <Link href="/deposit">Deposit</Link>
         <Link href="/withdraw">Penarikan</Link>

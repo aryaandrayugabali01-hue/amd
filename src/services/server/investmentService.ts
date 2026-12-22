@@ -225,3 +225,27 @@ export async function getInvestorPortfolio(userId: string) {
     holdings,
   };
 }
+
+
+/**
+ * Pre-launch catalogue entries are intentionally separate from available products.
+ * They are visible to members for discovery, but status='draft' prevents subscriptions.
+ */
+export async function getUpcomingProducts(): Promise<ProductRow[]> {
+  const sql = getDb();
+  return queryRows<ProductRow>(sql`
+    SELECT
+      p.id,p.code,p.name,p.description,p.asset_class AS "assetClass",
+      p.minimum_amount::text AS "minimumAmount",
+      p.target_amount::text AS "targetAmount",
+      p.risk_level AS "riskLevel",p.term_days AS "termDays",
+      p.risk_disclosure AS "riskDisclosure",
+      p.opens_at AS "opensAt",p.closes_at AS "closesAt",
+      NULL::text AS "latestNav",
+      NULL::date AS "latestValuationDate"
+    FROM investment_products p
+    WHERE p.status='draft'
+      AND p.code IN ('AQ-LIQUID-01','AQ-FIXED-02','AQ-MULTI-03')
+    ORDER BY p.code ASC
+  `);
+}

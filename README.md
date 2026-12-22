@@ -81,6 +81,13 @@ Skema payment intent, event gateway dan fungsi settlement ditambahkan pada migra
 
 Panel admin tetap tidak menangani deposit. Penarikan tetap melalui alur admin yang sudah ada; persetujuan dan pencatatan referensi transfer bukan transfer bank otomatis.
 
+## Urutan rilis database dan aplikasi
+
+1. Pastikan migrasi `0001` sampai `0005` telah diterapkan.
+2. Terapkan `0006_withdrawal_reservation_ledger.sql` sebelum rilis kode yang memanggil `create_withdrawal_request` dan `review_withdrawal_request`.
+3. Setelah migrasi berhasil, masukkan variabel Vercel, lalu deploy commit `main`.
+4. Jalankan smoke test: login, saldo wallet, deposit Dipayuk sandbox/live, callback, penarikan tidak melebihi saldo, penolakan mengembalikan saldo, dan settlement Admin dengan referensi transfer.
+
 ## Endpoint utama
 
 Autentikasi:
@@ -110,6 +117,17 @@ Kontrol pengguna:
 - `PATCH /api/admin/users/{userId}`: aktifkan/nonaktifkan akun.
 - Endpoint admin memerlukan role admin di server. Nonaktifkan akun akan mencabut semua sesi pengguna.
 
+## Konfigurasi Vercel
+
+File referensi variabel produksi tersedia pada `deployment/vercel.env.example`. Isi nilai rahasia di Vercel Project Settings → Environment Variables (Production, Preview hanya bila diperlukan):
+- `DATABASE_URL`: pooled connection string dari Neon untuk database `amd_quantum`.
+- `SESSION_SECRET`: minimal 32 byte acak; gunakan nilai yang berbeda per environment.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`: OAuth Google. Redirect production harus persis `https://amd-quantum.my.id/api/auth/google/callback` dan didaftarkan pada Google OAuth client.
+- `ADMIN_EMAILS`: daftar email Google terverifikasi yang diberi role Admin, dipisahkan koma.
+- `DIPAYUK_API_KEY`: API key merchant Dipayuk untuk invoice QRIS dan verifikasi webhook.
+
+`NODE_ENV` disediakan otomatis oleh Vercel. Tidak ada variabel `NEXT_PUBLIC_*` yang dibutuhkan; semua kredensial di atas harus tetap server-only. Jangan commit file `.env` atau mengisi placeholder ke environment produksi.
+
 ## Database Neon
 
 Project:
@@ -125,6 +143,7 @@ Migrasi:
 - `0003_demo_examples.sql`: contoh produk, valuasi, dan investor yang terisolasi.
 - `0004_google_admin_gateway.sql`: role, Google identity, audit admin, payment intent, dan gateway event.
 - `0005_dipayuk_qris.sql`: settlement QRIS, saldo wallet, dan ledger fee.
+- `0006_withdrawal_reservation_ledger.sql`: reservasi saldo withdrawal, pengembalian dana saat ditolak, dan jurnal settlement saat Admin mencatat transfer selesai.
 
 Data demo disimpan di tabel `demo_*` dan membawa label `CONTOH DEMO`. Data ini tidak digunakan dalam perhitungan saldo atau portofolio aktual.
 
@@ -133,7 +152,7 @@ Data demo disimpan di tabel `demo_*` dan membawa label `CONTOH DEMO`. Data ini t
 - Google OAuth: kode sudah ada, tetapi kredensial OAuth harus tersedia di environment.
 - Admin: email Google terverifikasi harus dicantumkan di `ADMIN_EMAILS`.
 - Deposit: adapter Dipayuk tersedia; API key merchant dan migrasi 0005 diperlukan untuk aktivasi.
-- Withdrawal: admin dapat mencatat referensi transfer; bank transfer otomatis belum terintegrasi.
+- Withdrawal: nominal divalidasi terhadap saldo tersedia dan dicadangkan secara atomik. Penolakan mengembalikan dana ke wallet; Admin hanya menandai selesai setelah transfer manual dilakukan dan referensinya dicatat. Bank transfer otomatis belum terintegrasi.
 - Produk dan valuasi aktual: katalog tetap hanya menampilkan produk dan valuasi aktual yang telah dipublikasikan dan disetujui.
 - Deployment production dan domain custom harus diverifikasi pada project Vercel.
 

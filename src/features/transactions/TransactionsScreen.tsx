@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { GoogleAuthLink } from "@/components/GoogleAuthLink";
 import { formatDate, formatIDR } from "@/lib/format";
 
 interface FinanceTransaction {
@@ -70,7 +71,7 @@ export function TransactionsScreen() {
         <div className="activity-card empty-activity large-empty">
           <strong>Masuk untuk melihat transaksi</strong>
           <p>Catatan keuangan tersimpan secara terpisah untuk setiap akun.</p>
-          <a href="/api/auth/google" className="outline-link">Masuk / daftar dengan Google</a>
+          <GoogleAuthLink className="outline-link" />
         </div>
       ) : loading ? (
         <div className="loading-panel"><span className="loading-spinner" />Memuat transaksi...</div>

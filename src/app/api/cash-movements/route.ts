@@ -59,32 +59,43 @@ export async function POST(request:Request){
       return jsonError("Kunci permintaan tidak valid.",400);
 
     const sql=getDb();
-    const id=randomUUID();
+    const requestId=randomUUID();
     const rows=await queryRows<Record<string,unknown>>(sql`
-      INSERT INTO cash_movement_requests(
-        id,user_id,idempotency_key,direction,amount,
-        destination_bank,destination_account_name,destination_account_number,
-        reference_note,status
+      SELECT * FROM create_withdrawal_request(
+        ${requestId}::uuid,
+        ${user.id}::uuid,
+        ${key}::uuid,
+        ${amount}::bigint,
+        ${destinationBank}::varchar(80),
+        ${destinationAccountName}::varchar(120),
+        ${destinationAccountNumber}::varchar(80),
+        ${referenceNote||null}::varchar(255)
       )
-      VALUES(
-        ${id},${user.id},${key},'withdrawal',${amount},
-        ${destinationBank},${destinationAccountName},${destinationAccountNumber},
-        ${referenceNote||null},'pending_review'
-      )
-      ON CONFLICT(user_id,idempotency_key) DO NOTHING
-      RETURNING id,direction,amount::text AS amount,status,created_at AS "createdAt"
     `);
-    if(rows[0])return NextResponse.json({
-      request:rows[0],message:"Permintaan penarikan dicatat dan menunggu pemeriksaan admin."
-    },{status:201});
 
-    const existing=await queryRows<Record<string,unknown>>(sql`
-      SELECT id,direction,amount::text AS amount,status,created_at AS "createdAt"
-      FROM cash_movement_requests
-      WHERE user_id=${user.id} AND idempotency_key=${key} LIMIT 1
-    `);
-    if(existing[0])return NextResponse.json({request:existing[0],duplicate:true});
-    return jsonError("Permintaan penarikan tidak dapat disimpan.",500);
+    const result=rows[0];
+    if(!result)return jsonError("Permintaan penarikan tidak dapat diproses.",500);
+    if(result.request_status==="insufficient_funds"){
+      return NextResponse.json({
+        error:"Saldo tersedia tidak mencukupi untuk nominal penarikan.",
+        availableBalance:String(result.available_balance??"0")
+      },{status:409});
+    }
+
+    const requestRecord={
+      id:String(result.request_id),
+      direction:"withdrawal",
+      amount,
+      status:String(result.request_status)
+    };
+    return NextResponse.json({
+      request:requestRecord,
+      duplicate:result.duplicate===true,
+      availableBalance:String(result.available_balance??"0"),
+      message:result.duplicate===true
+        ?"Permintaan penarikan ini sudah tercatat sebelumnya."
+        :"Permintaan dicatat dan dananya telah dicadangkan dari saldo tersedia."
+    },{status:result.duplicate===true?200:201});
   }catch(error){
     console.error("Withdrawal request create failed",error);
     return jsonError("Permintaan penarikan tidak dapat disimpan.",500);

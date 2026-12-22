@@ -57,7 +57,12 @@ export async function GET(){
 
     const [payments,balanceRows,pendingRows]=await Promise.all([
       queryRows<PaymentIntentRow>(sql`
-        SELECT id,amount::text AS amount,status,
+        SELECT id,amount::text AS amount,
+          CASE
+            WHEN status='pending' AND expires_at IS NOT NULL AND expires_at<=NOW()
+              THEN 'expired'
+            ELSE status
+          END AS status,
           provider_reference AS "providerReference",
           checkout_url AS "checkoutUrl",
           created_at AS "createdAt",expires_at AS "expiresAt",paid_at AS "paidAt",
@@ -159,6 +164,12 @@ export async function POST(request:Request){
         return NextResponse.json({status:"paid",message:"Deposit sudah dikonfirmasi sebelumnya."});
       }
       if(existing[0].status!=="pending")return jsonError("Permintaan deposit ini sudah ditutup. Buat permintaan baru.",409);
+      if(existing[0].expiresAt){
+        const expiresAtMs=Date.parse(existing[0].expiresAt);
+        if(Number.isFinite(expiresAtMs)&&expiresAtMs<=Date.now()){
+          return jsonError("Invoice QRIS sudah kedaluwarsa. Buat tagihan baru.",409);
+        }
+      }
       paymentIntentId=existing[0].id;
       if(existing[0].checkoutUrl&&existing[0].providerReference){
         const qrImage=providerQrImageUrl(existing[0].qrImage);
@@ -198,12 +209,17 @@ export async function POST(request:Request){
 
     const invoiceId=typeof invoice.id==="string"?invoice.id:"";
     const invoiceAmount=parseInteger(invoice.amount);
+    const invoiceNet=parseInteger(invoice.net);
+    const invoiceFee=parseInteger(invoice.fee);
     const invoiceReference=typeof invoice.ref==="string"?invoice.ref:"";
     const checkoutUrl=providerCheckoutUrl(invoice.pay_url);
     const qrImage=providerQrImageUrl(invoice.qris_image);
     const invoiceStatus=typeof invoice.status==="string"?invoice.status:"";
+    const settlementAmountsValid=/^\\d{1,13}$/.test(invoiceNet)
+      &&/^\\d{1,13}$/.test(invoiceFee)
+      &&BigInt(invoiceNet)+BigInt(invoiceFee)===BigInt(amount);
     if(!invoiceId||invoiceId.length>160||!checkoutUrl||!qrImage||invoiceStatus!=="pending"
-      ||invoiceAmount!==amount||invoiceReference!==paymentIntentId
+      ||invoiceAmount!==amount||invoiceReference!==paymentIntentId||!settlementAmountsValid
       ||typeof invoice.sandbox!=="boolean"){
       return NextResponse.json({error:"Respons tagihan gateway tidak cocok dengan permintaan."},{status:502});
     }

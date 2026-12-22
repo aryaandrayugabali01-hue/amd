@@ -4,7 +4,7 @@ import Image from "next/image";
 export default function Navbar() {
   return (
     <header className="app-topbar">
-      <Link href="/" className="brand-lockup" aria-label="AMD Quantum beranda">
+      <Link href="/dashboard" className="brand-lockup" aria-label="AMD Quantum dashboard">
         <Image
           src="/assets/amd-logo.svg"
           alt="AMD Quantum"

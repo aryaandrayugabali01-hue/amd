@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { BRAND } from "@/config/brand";
 import { BottomNavigation } from "./BottomNavigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";

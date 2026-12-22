@@ -55,7 +55,7 @@ export function TransactionsScreen() {
         <div className="activity-card empty-activity large-empty">
           <strong>Masuk untuk melihat transaksi</strong>
           <p>Catatan keuangan tersimpan secara terpisah untuk setiap akun.</p>
-          <Link href="/masuk" className="outline-link">Masuk ke AMD Quantum</Link>
+          <a href="/api/auth/google" className="outline-link">Masuk / daftar dengan Google</a>
         </div>
       ) : loading ? (
         <div className="loading-panel"><span className="loading-spinner" />Memuat transaksi...</div>

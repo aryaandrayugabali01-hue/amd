@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect,useState, type FormEvent } from "react";
 
 type AuthMode = "login" | "register";
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
-  const router = useRouter();
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,8 +52,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         return;
       }
 
-      router.replace("/");
-      router.refresh();
+      window.location.replace("/dashboard");
     } catch {
       setError("Tidak dapat terhubung ke server. Periksa koneksi dan konfigurasi backend.");
     } finally {
@@ -141,7 +138,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
         <p className="auth-switch">
           {isRegister ? "Sudah memiliki akun?" : "Belum memiliki akun?"}{" "}
-          <Link href={isRegister ? "/masuk" : "/daftar"}>
+          <Link href={isRegister ? "/login" : "/daftar"}>
             {isRegister ? "Masuk" : "Daftar"}
           </Link>
         </p>

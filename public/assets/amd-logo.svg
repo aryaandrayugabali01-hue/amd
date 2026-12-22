@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 210" role="img" aria-labelledby="title desc">
+  <title id="title">AMD Quantum</title>
+  <desc id="desc">Green geometric AMD symbol with white AMD lettering and cyan Quantum label.</desc>
+  <g fill="#00865a">
+    <path d="M4 4H194V194L139 139V58H58L4 4Z"/>
+    <path d="M0 116L58 58V139H139L81 198H0V116Z"/>
+  </g>
+  <g fill="#f4f7fb" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900">
+    <text x="240" y="137" font-size="136" letter-spacing="2">AMD</text>
+  </g>
+  <text x="250" y="181" fill="#00f2ff" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" letter-spacing="10">QUANTUM</text>
+</svg>

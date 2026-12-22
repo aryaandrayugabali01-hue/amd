@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect,useState, type FormEvent } from "react";
+import { GoogleAuthLink } from "@/components/GoogleAuthLink";
 
 type AuthMode = "login" | "register";
 
@@ -82,10 +83,10 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             : "Masuk untuk melihat portofolio, subscription, dan aktivitas akun Anda."}
         </p>
 
-        <a className="google-auth-button" href="/api/auth/google">
-          <span className="google-g-mark" aria-hidden="true">G</span>
-          {isRegister ? "Daftar dengan Google" : "Masuk dengan Google"}
-        </a>
+        <GoogleAuthLink
+          className="google-auth-button"
+          label={isRegister ? "Daftar dengan Google" : "Masuk dengan Google"}
+        />
         <div className="auth-divider"><span>atau dengan email</span></div>
 
         <form className="auth-form" onSubmit={handleSubmit}>
@@ -141,7 +142,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
         <p className="auth-switch">
           Pengguna baru maupun yang sudah memiliki akun dapat menggunakan Google.
-          <a href="/api/auth/google">Masuk / daftar dengan Google</a>
+          <GoogleAuthLink className="google-auth-inline" />
         </p>
       </section>
 

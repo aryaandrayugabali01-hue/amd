@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { GoogleAuthLink } from "@/components/GoogleAuthLink";
 import { BRAND } from "@/config/brand";
 
 interface User {
@@ -84,7 +85,7 @@ export function ProfileScreen() {
         <div className="activity-card empty-activity large-empty">
           <strong>Anda belum masuk</strong>
           <p>Masuk ke akun untuk melihat profil dan catatan keuangan.</p>
-          <a href="/api/auth/google" className="outline-link">Masuk / daftar dengan Google</a>
+          <GoogleAuthLink className="outline-link" />
         </div>
       )}
 

@@ -1,41 +1,86 @@
-import { randomBytes,createHash } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import { getDb, queryRows } from "@/lib/server/db";
 
-export const runtime="nodejs";
+export const runtime = "nodejs";
 
-const cookieOptions={
-  httpOnly:true,
-  secure:process.env.NODE_ENV==="production",
-  sameSite:"lax" as const,
-  path:"/api/auth/google",
-  maxAge:600
-};
+const legacyCookieNames = [
+  "amd_google_state",
+  "amd_google_nonce",
+  "amd_google_verifier",
+];
 
-export async function GET(request:Request){
-  const clientId=process.env.GOOGLE_CLIENT_ID;
-  const redirectUri=process.env.GOOGLE_REDIRECT_URI;
-  if(!clientId||!process.env.GOOGLE_CLIENT_SECRET||!redirectUri){
-    return NextResponse.redirect(new URL("/masuk?error=google_not_configured",request.url));
+function clearLegacyOAuthCookies(response: NextResponse) {
+  for (const name of legacyCookieNames) {
+    response.cookies.set(name, "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/api/auth/google",
+      expires: new Date(0),
+      maxAge: 0,
+    });
+  }
+  return response;
+}
+
+export async function GET(request: Request) {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI;
+
+  if (!clientId || !clientSecret || !redirectUri) {
+    return NextResponse.redirect(
+      new URL("/masuk?error=google_not_configured", request.url),
+    );
   }
 
-  const state=randomBytes(32).toString("base64url");
-  const nonce=randomBytes(32).toString("base64url");
-  const verifier=randomBytes(48).toString("base64url");
-  const challenge=createHash("sha256").update(verifier).digest("base64url");
-  const url=new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  url.searchParams.set("client_id",clientId);
-  url.searchParams.set("redirect_uri",redirectUri);
-  url.searchParams.set("response_type","code");
-  url.searchParams.set("scope","openid email profile");
-  url.searchParams.set("state",state);
-  url.searchParams.set("nonce",nonce);
-  url.searchParams.set("code_challenge",challenge);
-  url.searchParams.set("code_challenge_method","S256");
-  url.searchParams.set("prompt","select_account");
+  try {
+    const state = randomBytes(32).toString("base64url");
+    const nonce = randomBytes(32).toString("base64url");
+    const verifier = randomBytes(48).toString("base64url");
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    const stateHash = createHash("sha256").update(state).digest("hex");
+    const sql = getDb();
 
-  const response=NextResponse.redirect(url);
-  response.cookies.set("amd_google_state",state,cookieOptions);
-  response.cookies.set("amd_google_nonce",nonce,cookieOptions);
-  response.cookies.set("amd_google_verifier",verifier,cookieOptions);
-  return response;
+    // OAuth state is held server-side, avoiding mobile browser cookie loss
+    // across the accounts.google.com redirect and apex/www host variations.
+    await sql`
+      DELETE FROM google_oauth_transactions
+      WHERE expires_at < NOW() - INTERVAL '1 day'
+    `;
+
+    const saved = await queryRows<{ stateHash: string }>(sql`
+      INSERT INTO google_oauth_transactions (
+        state_hash, nonce, code_verifier, redirect_uri, expires_at
+      )
+      VALUES (
+        ${stateHash}, ${nonce}, ${verifier}, ${redirectUri},
+        NOW() + INTERVAL '10 minutes'
+      )
+      RETURNING state_hash AS "stateHash"
+    `);
+
+    if (!saved[0]) {
+      throw new Error("GOOGLE_STATE_STORE_FAILED");
+    }
+
+    const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    url.searchParams.set("client_id", clientId);
+    url.searchParams.set("redirect_uri", redirectUri);
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("scope", "openid email profile");
+    url.searchParams.set("state", state);
+    url.searchParams.set("nonce", nonce);
+    url.searchParams.set("code_challenge", challenge);
+    url.searchParams.set("code_challenge_method", "S256");
+    url.searchParams.set("prompt", "select_account");
+
+    return clearLegacyOAuthCookies(NextResponse.redirect(url));
+  } catch (error) {
+    console.error("Google OAuth start failed", error);
+    return NextResponse.redirect(
+      new URL("/masuk?error=google_auth_failed", request.url),
+    );
+  }
 }

@@ -2509,3 +2509,18 @@ a {
     font-size: 23px;
   }
 }
+
+
+/* Keep member pages fitted to the actual phone/tablet viewport.
+   Large desktop screens retain the centered mobile-first canvas. */
+@media (max-width: 1024px) {
+  .app-shell {
+    max-width: none;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .bottom-navigation {
+    width: 100%;
+  }
+}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect,useState,type FormEvent } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { GoogleAuthLink } from "@/components/GoogleAuthLink";
 import { ProfitTicker } from "@/components/ProfitTicker";
 import { formatIDR,formatDate } from "@/lib/format";
 
@@ -126,7 +127,7 @@ export function InvestmentsScreen(){
    {portfolioGuest?<div className="activity-card empty-activity">
       <strong>Masuk untuk melihat portofolio</strong>
       <p>Informasi investasi dan valuasi ditampilkan berdasarkan akun Anda.</p>
-      <a href="/api/auth/google" className="outline-link">Masuk / daftar dengan Google</a>
+      <GoogleAuthLink className="outline-link" />
     </div>
     :portfolioError?<div className="inline-error" role="alert">{portfolioError}</div>
     :portfolio?<>

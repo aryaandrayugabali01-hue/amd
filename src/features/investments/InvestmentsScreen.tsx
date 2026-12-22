@@ -124,7 +124,7 @@ export function InvestmentsScreen(){
    {portfolioGuest?<div className="activity-card empty-activity">
       <strong>Masuk untuk melihat portofolio</strong>
       <p>Informasi investasi dan valuasi ditampilkan berdasarkan akun Anda.</p>
-      <Link href="/login" className="outline-link">Masuk</Link>
+      <a href="/api/auth/google" className="outline-link">Masuk / daftar dengan Google</a>
     </div>
     :portfolioError?<div className="inline-error" role="alert">{portfolioError}</div>
     :portfolio?<>

@@ -10,7 +10,7 @@ const items = [
 ];
 
 export function BottomNavigation() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   return (
     <nav className="bottom-navigation" aria-label="Navigasi utama">
       {items.map((item) => {

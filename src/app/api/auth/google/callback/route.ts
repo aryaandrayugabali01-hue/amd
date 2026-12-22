@@ -54,8 +54,12 @@ export async function GET(request:Request){
 
     const identity=await verifyGoogleIdToken(tokenPayload.id_token,nonce);
     const user=await findOrCreateGoogleUser(identity);
-    await createUserSession(user.id);
-    return clearOAuthCookies(NextResponse.redirect(new URL("/",request.url)));
+
+    // Build one final redirect response and attach every cookie to that response.
+    // The user's account is created (or found) before the authenticated session is issued.
+    const response=clearOAuthCookies(NextResponse.redirect(new URL("/",request.url)));
+    await createUserSession(user.id,response);
+    return response;
   }catch(error){
     const code=error instanceof Error?error.message:"";
     if(code==="ACCOUNT_DISABLED") return failure(request,"account_disabled");

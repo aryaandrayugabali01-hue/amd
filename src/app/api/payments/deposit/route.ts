@@ -19,6 +19,8 @@ interface PaymentIntentRow extends Record<string,unknown> {
   expiresAt:string|null;
   paidAt:string|null;
   sandbox:boolean;
+  total?:string|null;
+  qrImage?:string|null;
 }
 
 function providerCheckoutUrl(value:unknown):string|null {
@@ -36,13 +38,24 @@ function parseInteger(value:unknown):string {
   return "";
 }
 
+function providerQrImageUrl(value:unknown):string|null {
+  if(typeof value!=="string")return null;
+  try{
+    const url=new URL(value);
+    if(url.protocol!=="https:"||
+      !["www.dipayuk.com","dipayuk.com"].includes(url.hostname.toLowerCase())||
+      !url.pathname.startsWith("/qr/"))return null;
+    return url.toString();
+  }catch{return null;}
+}
+
 export async function GET(){
   try{
     const user=await getCurrentUser();
     if(!user)return jsonError("Unauthorized",401);
     const sql=getDb();
 
-    const [payments,balanceRows]=await Promise.all([
+    const [payments,balanceRows,pendingRows]=await Promise.all([
       queryRows<PaymentIntentRow>(sql`
         SELECT id,amount::text AS amount,status,
           provider_reference AS "providerReference",
@@ -59,14 +72,32 @@ export async function GET(){
         JOIN ledger_entries entry ON entry.account_id=account.id
         JOIN ledger_journals journal ON journal.id=entry.journal_id AND journal.status='posted'
         WHERE account.owner_user_id=${user.id} AND account.code='wallet_available'
+      `),
+      queryRows<{
+        id:string;amount:string;total:string;status:string;expiresAt:string|null;qrImage:string|null
+      }>(sql`
+        SELECT id,amount::text AS amount,
+          COALESCE(NULLIF(provider_payload->>'total',''),amount::text) AS total,
+          status,expires_at AS "expiresAt",
+          provider_payload->>'qris_image' AS "qrImage"
+        FROM payment_intents
+        WHERE user_id=${user.id} AND provider='dipayuk' AND status='pending'
+          AND (expires_at IS NULL OR expires_at>NOW())
+          AND COALESCE(provider_payload->>'qris_image','')<>''
+        ORDER BY created_at DESC LIMIT 1
       `)
     ]);
+    const pending=pendingRows[0];
+    const qrImage=providerQrImageUrl(pending?.qrImage);
 
     return NextResponse.json({
-      provider:"dipayuk",
       gatewayReady:Boolean(process.env.DIPAYUK_API_KEY?.trim()),
       availableBalance:balanceRows[0]?.balance??"0",
-      payments
+      payments,
+      pendingPayment:pending&&qrImage?{
+        id:pending.id,amount:pending.amount,total:parseInteger(pending.total)||pending.amount,
+        status:pending.status,expiresAt:pending.expiresAt,qrImage
+      }:null
     });
   }catch(error){
     console.error("Dipayuk deposit history failed",error);
@@ -110,10 +141,14 @@ export async function POST(request:Request){
     let paymentIntentId=inserted[0]?.id??null;
     if(!paymentIntentId){
       const existing=await queryRows<{
-        id:string;amount:string;status:string;providerReference:string|null;checkoutUrl:string|null
+        id:string;amount:string;status:string;providerReference:string|null;checkoutUrl:string|null;
+        total:string|null;qrImage:string|null;expiresAt:string|null
       }>(sql`
         SELECT id,amount::text AS amount,status,
-          provider_reference AS "providerReference",checkout_url AS "checkoutUrl"
+          provider_reference AS "providerReference",checkout_url AS "checkoutUrl",
+          provider_payload->>'total' AS total,
+          provider_payload->>'qris_image' AS "qrImage",
+          expires_at AS "expiresAt"
         FROM payment_intents
         WHERE user_id=${user.id} AND idempotency_key=${idempotencyKey} AND provider='dipayuk'
         LIMIT 1
@@ -126,9 +161,12 @@ export async function POST(request:Request){
       if(existing[0].status!=="pending")return jsonError("Permintaan deposit ini sudah ditutup. Buat permintaan baru.",409);
       paymentIntentId=existing[0].id;
       if(existing[0].checkoutUrl&&existing[0].providerReference){
+        const qrImage=providerQrImageUrl(existing[0].qrImage);
+        if(!qrImage)return jsonError("Kode QRIS untuk invoice ini tidak tersedia. Buat tagihan baru.",409);
         return NextResponse.json({
           status:"pending",invoiceId:existing[0].providerReference,
-          checkoutUrl:existing[0].checkoutUrl,duplicate:true
+          amount:existing[0].amount,total:parseInteger(existing[0].total)||existing[0].amount,
+          expiresAt:existing[0].expiresAt,qrImage,duplicate:true
         });
       }
     }
@@ -162,8 +200,9 @@ export async function POST(request:Request){
     const invoiceAmount=parseInteger(invoice.amount);
     const invoiceReference=typeof invoice.ref==="string"?invoice.ref:"";
     const checkoutUrl=providerCheckoutUrl(invoice.pay_url);
+    const qrImage=providerQrImageUrl(invoice.qris_image);
     const invoiceStatus=typeof invoice.status==="string"?invoice.status:"";
-    if(!invoiceId||invoiceId.length>160||!checkoutUrl||invoiceStatus!=="pending"
+    if(!invoiceId||invoiceId.length>160||!checkoutUrl||!qrImage||invoiceStatus!=="pending"
       ||invoiceAmount!==amount||invoiceReference!==paymentIntentId
       ||typeof invoice.sandbox!=="boolean"){
       return NextResponse.json({error:"Respons tagihan gateway tidak cocok dengan permintaan."},{status:502});
@@ -186,13 +225,16 @@ export async function POST(request:Request){
       return jsonError("Tagihan dibuat, tetapi belum dapat ditautkan ke akun. Hubungi pengelola.",500);
     }
 
+    if(saved[0].status==="paid"){
+      return NextResponse.json({status:"paid",invoiceId,amount,total:parseInteger(invoice.total)||amount});
+    }
     return NextResponse.json({
       status:saved[0].status,
       invoiceId,
-      checkoutUrl:saved[0].checkoutUrl,
       amount,
       total:parseInteger(invoice.total)||amount,
-      expiresAt
+      expiresAt,
+      qrImage
     },{status:201});
   }catch(error){
     console.error("Dipayuk deposit creation failed",error);

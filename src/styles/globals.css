@@ -2524,3 +2524,81 @@ a {
     width: 100%;
   }
 }
+
+
+/* Minimal member checkout: show only the payable amount and the issued QRIS code. */
+.mobile-stage-minimal {
+  min-height: 100svh;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-shell-minimal {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(28px, env(safe-area-inset-top)) 18px max(28px, env(safe-area-inset-bottom));
+  overflow: visible;
+  border: 0;
+}
+
+.app-shell-minimal .app-content {
+  width: 100%;
+}
+
+.cash-qr-screen {
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  justify-items: center;
+  gap: 28px;
+  margin: 0 auto;
+}
+
+.cash-qr-total {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+}
+
+.cash-qr-total span {
+  color: #8794a5;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.cash-qr-total strong {
+  color: #172338;
+  font-size: clamp(32px, 9vw, 48px);
+  font-weight: 850;
+  letter-spacing: -1.5px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cash-qr-image {
+  display: block;
+  width: min(100%, 380px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 23px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 9%);
+}
+
+@media (max-width: 360px) {
+  .cash-qr-screen { gap: 22px; }
+  .cash-qr-image { padding: 9px; border-radius: 19px; }
+  .cash-qr-total span { font-size: 13px; }
+}

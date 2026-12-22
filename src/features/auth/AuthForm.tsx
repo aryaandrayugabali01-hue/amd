@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
 import { useEffect,useState, type FormEvent } from "react";
 
@@ -141,10 +140,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         </form>
 
         <p className="auth-switch">
-          {isRegister ? "Sudah memiliki akun?" : "Belum memiliki akun?"}{" "}
-          <Link href={isRegister ? "/login" : "/daftar"}>
-            {isRegister ? "Masuk" : "Daftar"}
-          </Link>
+          Pengguna baru maupun yang sudah memiliki akun dapat menggunakan Google.
+          <a href="/api/auth/google">Masuk / daftar dengan Google</a>
         </p>
       </section>
 

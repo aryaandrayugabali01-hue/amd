@@ -84,7 +84,7 @@ export function ProfileScreen() {
         <div className="activity-card empty-activity large-empty">
           <strong>Anda belum masuk</strong>
           <p>Masuk ke akun untuk melihat profil dan catatan keuangan.</p>
-          <Link href="/masuk" className="outline-link">Masuk</Link>
+          <a href="/api/auth/google" className="outline-link">Masuk / daftar dengan Google</a>
         </div>
       )}
 

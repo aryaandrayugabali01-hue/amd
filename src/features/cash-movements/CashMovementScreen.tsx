@@ -175,9 +175,9 @@ export function CashMovementScreen({
         }catch{
           qrImage="";
         }
-        if(payload.status==="pending"&&qrImage&&typeof payload.invoiceId==="string"){
+        if(payload.status==="pending"&&qrImage&&typeof payload.paymentIntentId==="string"){
           setPendingPayment({
-            id:payload.invoiceId,
+            id:payload.paymentIntentId,
             amount:String(payload.amount??amount),
             total:String(payload.total??payload.amount??amount),
             status:"pending",

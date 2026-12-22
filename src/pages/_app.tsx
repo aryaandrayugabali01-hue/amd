@@ -8,7 +8,7 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <Providers>
       <Head>
-        <meta name="theme-color" content="#001f3f" />
+        <meta name="theme-color" content="#050a18" />
         <meta name="application-name" content="AMD Quantum" />
       </Head>
       <Component {...pageProps} />

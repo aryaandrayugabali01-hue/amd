@@ -52,8 +52,9 @@ export async function POST(request: Request) {
     const user = rows[0];
     if (!user) return jsonError("Akun tidak dapat dibuat.", 500);
 
-    await createUserSession(user.id);
-    return NextResponse.json({ user, emailVerified: false }, { status: 201 });
+    const response=NextResponse.json({ user, emailVerified: false }, { status: 201 });
+    await createUserSession(user.id,response);
+    return response;
   } catch (error) {
     const code = (error as { code?: string })?.code;
     if (code === "23505") return jsonError("Email sudah terdaftar.", 409);

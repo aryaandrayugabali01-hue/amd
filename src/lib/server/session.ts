@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { getDb, queryRows } from "./db";
 import { createSessionToken, hashSessionToken } from "./security";
 
@@ -13,7 +14,7 @@ export interface AuthenticatedUser extends Record<string, unknown> {
   role: "user" | "admin";
 }
 
-export async function createUserSession(userId: string): Promise<void> {
+export async function createUserSession(userId: string, response?: NextResponse): Promise<void> {
   const token = createSessionToken();
   const expiresAt = new Date(Date.now() + SESSION_DURATION_SECONDS * 1000);
   const sql = getDb();
@@ -23,15 +24,24 @@ export async function createUserSession(userId: string): Promise<void> {
     VALUES (${randomUUID()}, ${userId}, ${hashSessionToken(token)}, ${expiresAt.toISOString()})
   `;
 
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, token, {
+  const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
     path: "/",
     expires: expiresAt,
     maxAge: SESSION_DURATION_SECONDS,
-  });
+  };
+
+  // Attach the session cookie to the exact response returned by the Route Handler.
+  // This is important for OAuth callbacks that also set/clear other cookies and redirect.
+  if (response) {
+    response.cookies.set(SESSION_COOKIE_NAME, token, cookieOptions);
+    return;
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, token, cookieOptions);
 }
 
 export async function getSessionToken(): Promise<string | null> {

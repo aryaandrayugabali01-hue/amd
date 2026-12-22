@@ -183,7 +183,7 @@ export function CashMovementScreen({
         <div className="cash-login-icon">↗</div>
         <h2>Masuk untuk melanjutkan</h2>
         <p>Riwayat transaksi dan permintaan dana hanya tersedia untuk akun yang sudah terautentikasi.</p>
-        <Link href="/login" className="cash-primary-button">Masuk ke akun</Link>
+        <a href="/api/auth/google" className="cash-primary-button">Masuk / daftar dengan Google</a>
       </section>
     ):<>
       <section className="cash-summary-card">

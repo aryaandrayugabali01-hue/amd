@@ -33,8 +33,8 @@ body {
   background: #061426;
 }
 
-/* Tailwind fixed elements (notably the landing header) stay inside the phone canvas. */
-.mobile-viewport .fixed {
+/* The fixed landing header and decorative glow stay inside the phone canvas. */
+.mobile-viewport .landing-fixed {
   left: 50%;
   right: auto;
   width: 100%;

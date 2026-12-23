@@ -183,7 +183,38 @@ export async function POST(request:Request){
       }
     }
 
-    const callbackUrl=new URL("/api/payments/dipayuk/webhook",new URL(request.url).origin).toString();
+    const callbackUrl="https://amd-quantum.my.id/api/payments/dipayuk/webhook";
+    // A single request may create the gateway invoice for this payment intent.
+    // Retries reuse the stored invoice or wait for the current creator instead of
+    // issuing a second payable invoice with the same wallet reference.
+    const creationClaim=randomUUID();
+    const claimed=await queryRows<{id:string}>(sql`
+      UPDATE payment_intents
+      SET provider_payload=provider_payload || jsonb_build_object(
+            'invoice_creation_claim',${creationClaim},
+            'invoice_creation_started_at',NOW()
+          ),
+          updated_at=NOW()
+      WHERE id=${paymentIntentId}
+        AND user_id=${user.id}
+        AND status='pending'
+        AND provider_reference IS NULL
+        AND (
+          provider_payload->>'invoice_creation_claim' IS NULL
+          OR COALESCE(
+            (provider_payload->>'invoice_creation_started_at')::timestamptz,
+            '-infinity'::timestamptz
+          ) < NOW()-INTERVAL '90 seconds'
+        )
+      RETURNING id
+    `);
+    if(!claimed[0]){
+      return NextResponse.json(
+        {error:"Tagihan sedang dibuat. Tunggu sebentar lalu perbarui halaman."},
+        {status:503}
+      );
+    }
+
     const parameters=new URLSearchParams({
       apikey:apiKey,
       amount,
@@ -232,14 +263,30 @@ export async function POST(request:Request){
       SET provider_reference=${invoiceId},
           checkout_url=${checkoutUrl},
           expires_at=${expiresAt},
-          provider_payload=provider_payload || ${JSON.stringify(invoice)}::jsonb,
+          provider_payload=(provider_payload - 'invoice_creation_claim' - 'invoice_creation_started_at')
+            || ${JSON.stringify(invoice)}::jsonb,
           updated_at=NOW()
-      WHERE id=${paymentIntentId} AND user_id=${user.id}
+      WHERE id=${paymentIntentId}
+        AND user_id=${user.id}
+        AND status='pending'
+        AND provider_reference IS NULL
+        AND provider_payload->>'invoice_creation_claim'=${creationClaim}
       RETURNING status,checkout_url AS "checkoutUrl"
     `);
 
     if(!saved[0]?.checkoutUrl){
-      return jsonError("Tagihan dibuat, tetapi belum dapat ditautkan ke akun. Hubungi pengelola.",500);
+      const current=await queryRows<{status:string}>(sql`
+        SELECT status FROM payment_intents
+        WHERE id=${paymentIntentId} AND user_id=${user.id}
+        LIMIT 1
+      `);
+      if(current[0]?.status==="paid"){
+        return NextResponse.json({status:"paid",invoiceId,amount,total:parseInteger(invoice.total)||amount});
+      }
+      return NextResponse.json(
+        {error:"Tagihan sedang disinkronkan. Perbarui halaman sebelum mencoba kembali."},
+        {status:503}
+      );
     }
 
     if(saved[0].status==="paid"){

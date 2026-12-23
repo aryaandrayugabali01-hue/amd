@@ -166,4 +166,4 @@ Satu entri \`DATABASE_URL\` dan satu entri \`SESSION_SECRET\` tercatat pada targ
 
 ### Status rilis
 
-Penerapan database main/production tetap ditahan sampai backup tervalidasi dan persetujuan eksplisit. Kriteria CI/build final dicatat setelah seluruh job pipeline selesai; kegagalan build atau test tidak boleh diatasi dengan menghapus pengujian.
+Penerapan database main/production tetap ditahan sampai backup tervalidasi dan persetujuan eksplisit. GitHub Actions CI run #237 (run ID 51368125120) berhasil: typecheck, architecture checks, migration contract tests, catalog regression tests, production build, serta route/security smoke tests semuanya success. Preview deployment Vercel untuk commit perbaikan kode `d4597fa` berstatus READY. Status check Vercel pada head dokumentasi terbaru `308dc89` menunjukkan batas kuota build harian (`build-rate-limit`), bukan kegagalan build. Node runtime Vercel terkonfirmasi `22.x`.

@@ -169,6 +169,8 @@ jobs:
           grep -q 'const creationClaim=randomUUID()' src/app/api/payments/deposit/route.ts
           grep -q "THEN 'creating'" src/app/api/payments/deposit/route.ts
           grep -q 'creating:"Menunggu pembuatan invoice"' src/features/cash-movements/CashMovementScreen.tsx
+          grep -q 'THEN .creating.::text' src/app/api/finance/transactions/route.ts
+          grep -q 'creating: "Menunggu pembuatan invoice"' src/features/transactions/TransactionsScreen.tsx
           grep -q "invoice_creation_claim'" src/app/api/payments/deposit/route.ts
           grep -q 'NOW()-INTERVAL .90 seconds.' src/app/api/payments/deposit/route.ts
           grep -Fq 'https://amd-quantum.my.id/api/payments/dipayuk/webhook' src/app/api/payments/deposit/route.ts

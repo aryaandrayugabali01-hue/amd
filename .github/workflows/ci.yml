@@ -59,23 +59,24 @@ jobs:
 
           # Auth and landing routes must use the actual device viewport on mobile.
           for path in / /masuk /daftar; do
-            html=$(curl --silent --fail "http://127.0.0.1:3000$path")
+            status=$(curl --silent --output /tmp/amd-page.html --write-out "%{http_code}" "http://127.0.0.1:3000$path")
+            echo "Page smoke $path -> HTTP $status"
+            if [ "$status" != "200" ]; then
+              echo "Expected HTTP 200 for $path, received $status"
+              cat /tmp/amd-quantum-next.log
+              exit 1
+            fi
+            html=$(cat /tmp/amd-page.html)
             if ! printf '%s' "$html" | grep -Eiq '<meta[^>]*name="viewport"[^>]*content="[^"]*width=device-width[^"]*initial-scale=1'; then
               echo "Missing mobile device viewport metadata on $path"
-              cat /tmp/amd-quantum-next.log
+              exit 1
+            fi
+            if ! printf '%s' "$html" | grep -q 'mobile-viewport'; then
+              echo "Missing shared mobile viewport wrapper on $path"
               exit 1
             fi
           done
 
-          # Every page must render inside the same 430px phone canvas.
-          for path in / /masuk /daftar; do
-            html=$(curl --silent --fail "http://127.0.0.1:3000$path")
-            if ! printf '%s' "$html" | grep -q 'mobile-viewport'; then
-              echo "Missing shared mobile viewport wrapper on $path"
-              cat /tmp/amd-quantum-next.log
-              exit 1
-            fi
-          done
           grep -q 'className="mobile-viewport"' src/pages/_app.tsx
           grep -q 'className="mobile-viewport"' src/app/layout.tsx
           grep -q 'max-width: 430px' src/styles/globals.css

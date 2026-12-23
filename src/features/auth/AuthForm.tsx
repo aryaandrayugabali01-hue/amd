@@ -21,6 +21,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       google_not_configured:"Google login belum dikonfigurasi di server.",
       google_cancelled:"Proses login Google dibatalkan.",
       google_state_invalid:"Sesi Google tidak valid. Silakan ulangi.",
+      google_callback_in_progress:"Proses login Google masih berjalan. Silakan mulai login Google kembali.",
       google_authorization_code_invalid:"Kode otorisasi Google sudah kedaluwarsa atau telah digunakan. Mulai login Google kembali.",
       google_redirect_mismatch:"Alamat callback Google tidak cocok dengan konfigurasi server.",
       google_email_already_registered:"Email ini sudah memiliki akun kata sandi yang belum terverifikasi. Masuk dengan kata sandi terlebih dahulu.",

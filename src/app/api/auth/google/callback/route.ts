@@ -20,6 +20,19 @@ type GoogleTokenPayload = {
   error_description?: string;
 };
 
+type OAuthTransaction = {
+  nonce: string;
+  codeVerifier: string;
+  redirectUri: string;
+};
+
+type OAuthStateRow = {
+  status: "pending" | "processing" | "completed" | "failed";
+  completedUserId: string | null;
+  failureCode: string | null;
+  expired: boolean;
+};
+
 function clearLegacyOAuthCookies(response: NextResponse) {
   for (const name of legacyCookieNames) {
     response.cookies.set(name, "", {
@@ -58,6 +71,147 @@ function dashboardRedirect(request: Request): NextResponse {
   );
 }
 
+async function claimOAuthTransaction(
+  sql: ReturnType<typeof getDb>,
+  stateHash: string,
+): Promise<OAuthTransaction | null> {
+  const rows = await queryRows<OAuthTransaction>(sql`
+    UPDATE google_oauth_transactions
+    SET status = 'processing',
+        processing_started_at = NOW(),
+        failure_code = NULL
+    WHERE state_hash = ${stateHash}
+      AND expires_at > NOW()
+      AND status = 'pending'
+    RETURNING
+      nonce,
+      code_verifier AS "codeVerifier",
+      redirect_uri AS "redirectUri"
+  `);
+  return rows[0] ?? null;
+}
+
+async function markOAuthFailed(
+  sql: ReturnType<typeof getDb>,
+  stateHash: string,
+  failureCode: string,
+): Promise<void> {
+  await sql`
+    UPDATE google_oauth_transactions
+    SET status = 'failed',
+        failure_code = ${failureCode},
+        processing_started_at = NULL,
+        nonce = '',
+        code_verifier = '',
+        redirect_uri = ''
+    WHERE state_hash = ${stateHash}
+      AND status = 'processing'
+  `;
+}
+
+async function resolveCompletedCallback(
+  request: Request,
+  sql: ReturnType<typeof getDb>,
+  userId: string,
+): Promise<NextResponse> {
+  const activeUsers = await queryRows<{ id: string }>(sql`
+    SELECT id
+    FROM app_users
+    WHERE id = ${userId}
+      AND is_active = TRUE
+    LIMIT 1
+  `);
+
+  if (!activeUsers[0]) return failure(request, "account_disabled");
+
+  const response = dashboardRedirect(request);
+  const currentUser = await getCurrentUser();
+  if (currentUser?.id !== userId) {
+    await createUserSession(userId, response);
+  }
+  return response;
+}
+
+async function resolveDuplicateCallback(
+  request: Request,
+  sql: ReturnType<typeof getDb>,
+  stateHash: string,
+): Promise<{ response: NextResponse } | { transaction: OAuthTransaction }> {
+  // A second callback may arrive while the first request is exchanging the
+  // authorization code. Poll the durable result instead of rejecting its state.
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    const rows = await queryRows<OAuthStateRow>(sql`
+      SELECT
+        status,
+        completed_user_id AS "completedUserId",
+        failure_code AS "failureCode",
+        expires_at <= NOW() AS expired
+      FROM google_oauth_transactions
+      WHERE state_hash = ${stateHash}
+      LIMIT 1
+    `);
+
+    const stateRow = rows[0];
+    if (!stateRow) {
+      return { response: failure(request, "google_state_invalid") };
+    }
+
+    if (stateRow.status === "completed") {
+      if (!stateRow.completedUserId) {
+        return { response: failure(request, "google_auth_failed") };
+      }
+      return {
+        response: await resolveCompletedCallback(
+          request,
+          sql,
+          stateRow.completedUserId,
+        ),
+      };
+    }
+
+    if (stateRow.status === "failed") {
+      return {
+        response: failure(
+          request,
+          stateRow.failureCode || "google_auth_failed",
+        ),
+      };
+    }
+
+    if (stateRow.status === "pending") {
+      if (stateRow.expired) {
+        return { response: failure(request, "google_state_invalid") };
+      }
+      const claimed = await claimOAuthTransaction(sql, stateHash);
+      if (claimed) return { transaction: claimed };
+    }
+
+    if (stateRow.status === "processing") {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+
+  return {
+    response: failure(request, "google_callback_in_progress"),
+  };
+}
+
+function mapGoogleIdentityError(error: unknown): string {
+  const code = error instanceof Error ? error.message : "";
+  if (code === "ACCOUNT_DISABLED") return "account_disabled";
+  if (code === "GOOGLE_EMAIL_ALREADY_REGISTERED") {
+    return "google_email_already_registered";
+  }
+  if (
+    code === "GOOGLE_EMAIL_NOT_VERIFIED" ||
+    code === "GOOGLE_NONCE_INVALID" ||
+    code === "GOOGLE_ACCOUNT_MISMATCH"
+  ) {
+    return "google_identity_invalid";
+  }
+  return "google_auth_failed";
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
@@ -68,7 +222,17 @@ export async function GET(request: Request) {
     if (state) {
       const stateHash = createHash("sha256").update(state).digest("hex");
       const sql = getDb();
-      await sql`DELETE FROM google_oauth_transactions WHERE state_hash = ${stateHash}`;
+      await sql`
+        UPDATE google_oauth_transactions
+        SET status = 'failed',
+            failure_code = 'google_cancelled',
+            processing_started_at = NULL,
+            nonce = '',
+            code_verifier = '',
+            redirect_uri = ''
+        WHERE state_hash = ${stateHash}
+          AND status = 'pending'
+      `;
     }
     return failure(request, "google_cancelled");
   }
@@ -81,70 +245,37 @@ export async function GET(request: Request) {
     return failure(request, "google_state_invalid");
   }
 
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const configuredRedirectUri = process.env.GOOGLE_REDIRECT_URI;
+  if (!clientId || !clientSecret || !configuredRedirectUri) {
+    return failure(request, "google_not_configured");
+  }
+
+  const stateHash = createHash("sha256").update(state).digest("hex");
+  const sql = getDb();
+
   try {
-    const stateHash = createHash("sha256").update(state).digest("hex");
-    const sql = getDb();
+    let oauthTransaction = await claimOAuthTransaction(sql, stateHash);
 
-    // Consume the state exactly once. Expired or replayed callbacks are rejected.
-    const transactions = await queryRows<{
-      nonce: string;
-      codeVerifier: string;
-      redirectUri: string;
-    }>(sql`
-      DELETE FROM google_oauth_transactions
-      WHERE state_hash = ${stateHash}
-        AND expires_at > NOW()
-      RETURNING
-        nonce,
-        code_verifier AS "codeVerifier",
-        redirect_uri AS "redirectUri"
-    `);
-
-    const oauthTransaction = transactions[0];
     if (!oauthTransaction) {
-      let stateStatus = "not_found_or_replayed";
-      try {
-        const priorTransactions = await queryRows<{ expired: boolean }>(sql`
-          SELECT expires_at <= NOW() AS expired
-          FROM google_oauth_transactions
-          WHERE state_hash = ${stateHash}
-          LIMIT 1
-        `);
-        if (priorTransactions[0]?.expired) stateStatus = "expired";
-      } catch (diagnosticError) {
-        console.error("Google OAuth state diagnostic failed", diagnosticError);
-      }
-
-      // Production logs showed the same callback state arriving twice. The first
-      // request completed authentication; the retry must reuse its active session.
-      if (stateStatus === "not_found_or_replayed") {
-        const currentUser = await getCurrentUser();
-        if (currentUser) {
-          console.info("Google OAuth duplicate callback resolved by active session");
-          return dashboardRedirect(request);
-        }
-      }
-
-      console.warn("Google OAuth state rejected", {
-        stateHashPrefix: stateHash.slice(0, 12),
-        stateStatus,
-      });
-      return failure(request, "google_state_invalid");
+      const duplicate = await resolveDuplicateCallback(
+        request,
+        sql,
+        stateHash,
+      );
+      if ("response" in duplicate) return duplicate.response;
+      oauthTransaction = duplicate.transaction;
     }
 
-    console.info("Google OAuth state accepted", {
-      stateHashPrefix: stateHash.slice(0, 12),
-    });
-
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    const configuredRedirectUri = process.env.GOOGLE_REDIRECT_URI;
-    if (!clientId || !clientSecret || !configuredRedirectUri) {
-      return failure(request, "google_not_configured");
-    }
     if (oauthTransaction.redirectUri !== configuredRedirectUri) {
+      await markOAuthFailed(sql, stateHash, "google_redirect_mismatch");
       return failure(request, "google_redirect_mismatch");
     }
+
+    console.info("Google OAuth state claimed", {
+      stateHashPrefix: stateHash.slice(0, 12),
+    });
 
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
@@ -174,13 +305,16 @@ export async function GET(request: Request) {
           : undefined,
       });
 
-      if (providerError === "redirect_uri_mismatch") {
-        return failure(request, "google_redirect_mismatch");
-      }
-      if (providerError === "invalid_grant") {
-        return failure(request, "google_authorization_code_invalid");
-      }
-      return failure(request, "google_token_exchange_failed");
+      const failureCode = providerError === "redirect_uri_mismatch"
+        ? "google_redirect_mismatch"
+        : providerError === "invalid_grant"
+          ? "google_authorization_code_invalid"
+          : providerError === "invalid_client"
+            ? "google_not_configured"
+            : "google_token_exchange_failed";
+
+      await markOAuthFailed(sql, stateHash, failureCode);
+      return failure(request, failureCode);
     }
 
     const identity = await verifyGoogleIdToken(
@@ -189,21 +323,41 @@ export async function GET(request: Request) {
     );
     const user = await findOrCreateGoogleUser(identity);
 
+    const completed = await queryRows<{ stateHash: string }>(sql`
+      UPDATE google_oauth_transactions
+      SET status = 'completed',
+          completed_user_id = ${user.id},
+          failure_code = NULL,
+          completed_at = NOW(),
+          processing_started_at = NULL,
+          nonce = '',
+          code_verifier = '',
+          redirect_uri = ''
+      WHERE state_hash = ${stateHash}
+        AND status = 'processing'
+      RETURNING state_hash AS "stateHash"
+    `);
+
+    if (!completed[0]) {
+      throw new Error("GOOGLE_CALLBACK_RESULT_SAVE_FAILED");
+    }
+
     const response = dashboardRedirect(request);
     await createUserSession(user.id, response);
     return response;
   } catch (error) {
-    const code = error instanceof Error ? error.message : "";
-    if (code === "ACCOUNT_DISABLED") return failure(request, "account_disabled");
-    if (code === "GOOGLE_EMAIL_ALREADY_REGISTERED") return failure(request, "google_email_already_registered");
-    if (
-      code === "GOOGLE_EMAIL_NOT_VERIFIED" ||
-      code === "GOOGLE_NONCE_INVALID" ||
-      code === "GOOGLE_ACCOUNT_MISMATCH"
-    ) {
-      return failure(request, "google_identity_invalid");
+    const failureCode = mapGoogleIdentityError(error);
+    try {
+      await markOAuthFailed(sql, stateHash, failureCode);
+    } catch (stateSaveError) {
+      console.error("Google OAuth failure status could not be saved", stateSaveError);
     }
-    console.error("Google OAuth callback failed", error);
-    return failure(request, "google_auth_failed");
+
+    console.error("Google OAuth callback failed", {
+      stateHashPrefix: stateHash.slice(0, 12),
+      failureCode,
+      error: error instanceof Error ? error.message : "unknown",
+    });
+    return failure(request, failureCode);
   }
 }

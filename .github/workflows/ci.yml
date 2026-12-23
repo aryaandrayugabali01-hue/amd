@@ -57,7 +57,7 @@ jobs:
           fi
 
           # Both Pages Router routes must use the actual device viewport on mobile.
-          for path in / /dashboard /masuk /daftar; do
+          for path in / /masuk /daftar; do
             html=$(curl --silent --fail "http://127.0.0.1:3000$path")
             if ! printf '%s' "$html" | grep -Eiq '<meta[^>]*name="viewport"[^>]*content="[^"]*width=device-width[^"]*initial-scale=1'; then
               echo "Missing mobile device viewport metadata on $path"
@@ -85,7 +85,7 @@ jobs:
             exit 1
           fi
 
-          for path in / /masuk /daftar /login /dashboard /deposit /withdraw /aktivitas /profil /demo /profil-risiko /dana; do
+          for path in / /masuk /daftar /deposit /withdraw /aktivitas /profil /demo /profil-risiko /dana; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
             if [ "$status" != "200" ]; then
               echo "Expected HTTP 200 for $path, received $status"
@@ -93,6 +93,20 @@ jobs:
               exit 1
             fi
           done
+
+          # Legacy /login is a redirect to the single canonical App Router auth page.
+          # The member dashboard is session-gated and must redirect unauthenticated requests.
+          for path in /login /dashboard; do
+            status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
+            if [ "$status" != "307" ]; then
+              echo "Expected HTTP 307 for protected/legacy route $path, received $status"
+              cat /tmp/amd-quantum-next.log
+              exit 1
+            fi
+          done
+
+          grep -q 'session_required' src/app/dashboard/page.tsx
+          grep -q '/api/auth/me' src/features/auth/AuthForm.tsx
 
           for path in /api/auth/me /api/finance/summary /api/finance/transactions /api/investments/profile /api/investments/portfolio /api/cash-movements /api/payments/deposit; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")

@@ -118,3 +118,52 @@ Aplikasi belum boleh diberi status stabil sampai seluruh syarat berikut terpenuh
 - CI lulus dari branch yang akan dirilis; deployment produksi menunjukkan commit yang sama; live smoke test lulus.
 
 **Status:** perubahan label dan penghapusan modul demo sedang disiapkan dalam branch pemeriksaan. Migrasi database 0009/0010 dan tugas P0–P2 di atas tetap memerlukan validasi masing-masing sebelum aplikasi dinyatakan stabil.
+
+
+## 8. Eksekusi Tahap 1 — 23 Desember 2026
+
+### Implementasi yang masuk ke branch PR #21
+
+- Runner migrasi: registry \`schema_migrations\`, checksum SHA-256, advisory lock, transaksi per migrasi, checksum validation, dan baseline eksplisit untuk skema lama \`0001–0008\`.
+- Guard runner menolak penerapan bila \`AMD_DATABASE_TARGET\` belum ditentukan. Target production juga memerlukan \`--allow-production\` dan \`--backup-confirmed\`.
+- Migrasi \`0011_investment_product_approval.sql\` menambahkan approver dan waktu persetujuan pada produk; status \`open\` mensyaratkan keduanya.
+- Katalog publik dan subscription API hanya menerima produk approved/open dengan valuasi approved/published. Kartu draft/pra-peluncuran tidak lagi ditampilkan di member area; baris produk aktual tidak dihapus.
+- Node.js Vercel diselaraskan ke \`22.x\`, sedangkan GitHub Actions mengunci versi melalui \`.nvmrc\`.
+- CI menambahkan migration contract tests dan katalog/regression tests. Label **TUGAS UJIAN** dipertahankan.
+
+### Uji Neon branch terisolasi
+
+Branch test: \`amd-stage1-migration-test-20261223\` (\`br-summer-cloud-bihwkjl2\`), dibuat dari snapshot \`main\` sebelum perubahan. Baseline \`0001–0008\` dicatat, kemudian \`0009\`, \`0010\`, dan \`0011\` berhasil diterapkan.
+
+| Pemeriksaan | Sebelum | Sesudah |
+|---|---:|---:|
+| Akun pengguna | 3 | 3 |
+| Produk investasi aktual | 3 | 3 |
+| Valuasi investasi aktual | 0 | 0 |
+| Subscription investasi | 0 | 0 |
+| Ledger accounts | 3 | 3 |
+| Ledger entries | 3 | 3 |
+| Ledger journals | 1 | 1 |
+| Tabel demo produk | 3 baris | tabel tidak ada |
+| Tabel demo valuasi | 9 baris | tabel tidak ada |
+| Tabel aktivitas demo | 3 baris | tabel tidak ada |
+
+Registry uji berisi 11 versi, dengan 8 baseline dan migrasi 0009–0011 tercatat. Fungsi withdrawal berhasil diperbarui; pemeriksaan urutan lock memastikan row request dikunci sebelum wallet dan guard idempotency tetap ada. Constraint approval berhasil menolak perubahan produk draft ke status open tanpa approver. Jumlah produk yang dapat dipublikasikan saat uji adalah 0 karena tidak ada valuasi approved/published.
+
+Query pembanding setelah migrasi menunjukkan database \`main\` tetap tidak berubah: 3 akun, 3 produk aktual, 0 valuasi, 0 subscription, 3 ledger accounts, 3 ledger entries, 1 journal; registry tetap belum ada dan tiga tabel demo masih ada pada main. Tidak ada perubahan database utama atau production.
+
+### Environment dan tindakan keamanan tersisa
+
+Pemeriksaan Vercel dilakukan tanpa dekripsi secret. Nama key production: \`DATABASE_URL\`, \`SESSION_SECRET\`, \`GOOGLE_CLIENT_ID\`, \`GOOGLE_CLIENT_SECRET\`, \`GOOGLE_REDIRECT_URI\`, \`ADMIN_EMAILS\`, \`DIPAYUK_API_KEY\`. Preview tercatat memiliki \`DATABASE_URL\`, \`SESSION_SECRET\`, \`GOOGLE_CLIENT_ID\`, dan \`GOOGLE_CLIENT_SECRET\`.
+
+Satu entri \`DATABASE_URL\` dan satu entri \`SESSION_SECRET\` tercatat pada target production sekaligus preview. Target URL aktual serta nilai/validitas secret **belum diketahui**, karena nilainya tidak didekripsi. Tindakan lanjutan:
+
+1. Pisahkan \`DATABASE_URL\` dan \`SESSION_SECRET\` untuk preview, lalu arahkan preview ke Neon test branch, bukan database production.
+2. Rotasi database credential, session secret, Google client secret, dan Dipayuk API key jika pernah tersimpan di file environment yang dibagikan; koordinasikan sesi, OAuth callback, serta gateway sebelum mencabut key lama.
+3. Daftarkan callback Google OAuth khusus preview dan gunakan key Dipayuk sandbox terpisah.
+4. Verifikasi credential aktif dan pencabutan credential lama melalui Google Cloud dan Dipayuk.
+5. Audit akses least-privilege pada GitHub, Vercel, dan Neon.
+
+### Status rilis
+
+Penerapan database main/production tetap ditahan sampai backup tervalidasi dan persetujuan eksplisit. Kriteria CI/build final dicatat setelah seluruh job pipeline selesai; kegagalan build atau test tidak boleh diatasi dengan menghapus pengujian.

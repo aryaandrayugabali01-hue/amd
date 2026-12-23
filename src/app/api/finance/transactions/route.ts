@@ -137,7 +137,7 @@ export async function POST(request: Request) {
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const category = typeof body.category === "string" ? body.category.trim() : "";
     const notes = typeof body.notes === "string" ? body.notes.trim() : null;
-    const amountText = typeof body.amount === "number" ? String(body.amount) : body.amount;
+    const amountInput = typeof body.amount === "number" ? String(body.amount) : body.amount;
     const occurredAtInput = typeof body.occurredAt === "string" ? body.occurredAt : "";
 
     if (direction !== "income" && direction !== "expense") {
@@ -152,15 +152,16 @@ export async function POST(request: Request) {
     if (notes !== null && notes.length > 500) {
       return jsonError("Catatan maksimal 500 karakter.", 400);
     }
-    if (typeof amountText !== "string" || !/^\d{1,13}$/.test(amountText)) {
+    if (typeof amountInput !== "string" || !/^\d{1,13}$/.test(amountInput)) {
       return jsonError("Nominal harus berupa bilangan bulat positif.", 400);
     }
 
-    const amount = BigInt(amountText);
+    const amount = BigInt(amountInput);
     if (amount <= BigInt(0) || amount > BigInt(1_000_000_000_000)) {
       return jsonError("Nominal berada di luar batas yang diizinkan.", 400);
     }
 
+    const amountText = amount.toString();
     const occurredAt = occurredAtInput ? new Date(occurredAtInput) : new Date();
     if (Number.isNaN(occurredAt.getTime())) {
       return jsonError("Tanggal transaksi tidak valid.", 400);

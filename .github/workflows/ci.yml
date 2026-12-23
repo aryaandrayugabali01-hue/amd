@@ -159,6 +159,9 @@ jobs:
           grep -Fq "CASE WHEN p.status='paid' THEN 'income'::text ELSE 'neutral'::text END AS direction" src/app/api/finance/transactions/route.ts
           grep -Fq "CASE WHEN w.status='settled' THEN 'expense'::text ELSE 'neutral'::text END AS direction" src/app/api/finance/transactions/route.ts
           grep -q 'WITH updated_user AS' 'src/app/api/admin/users/[userId]/route.ts'
+          grep -q 'Idempotent replay locks the request row first' database/migrations/0007_withdrawal_reservation_ledger.sql
+          grep -q 'Idempotent replay locks the request row first' database/migrations/0009_withdrawal_request_lock_order.sql
+          test -f database/migrations/0009_withdrawal_request_lock_order.sql
           grep -q 'getCurrentAdmin' src/app/api/admin/audit-logs/route.ts
           grep -q 'ADMIN AUDIT TRAIL' src/features/admin/AdminConsoleScreen.tsx
           grep -q 'api/admin/audit-logs?limit=100' src/features/admin/AdminConsoleScreen.tsx

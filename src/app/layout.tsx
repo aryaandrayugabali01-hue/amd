@@ -1,16 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Providers } from "@/store/Providers";
 import "../styles/theme.css";
 import "../styles/globals.css";
 
 export const metadata: Metadata = {
-  title: "AMD Quantum",
-  description: "AMD Quantum investment marketplace and investor dashboard.",
-  applicationName: "AMD Quantum",
+  title: "TUGAS UJIAN | AMD Quantum",
+  description: "Proyek tugas ujian sekolah: aplikasi investasi AMD Quantum untuk pembelajaran alur produk, akun, dan portofolio.",
+  applicationName: "TUGAS UJIAN",
   appleWebApp: {
     capable: true,
-    title: "AMD Quantum",
+    title: "TUGAS UJIAN",
     statusBarStyle: "black-translucent",
   },
 };
@@ -26,9 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
       <body>
-        <Providers>
-          <div className="mobile-viewport">{children}</div>
-        </Providers>
+        <div className="mobile-viewport">{children}</div>
       </body>
     </html>
   );

@@ -58,7 +58,7 @@ export function RiskProfileScreen(){
    {notice&&<p className="form-success" role="status">{notice}</p>}
    <button className="auth-submit" disabled={busy||!acknowledged}>{busy?"Menyimpan...":"Simpan profil risiko"}</button>
   </form>}
-  <Link className="outline-link risk-back-link" href="/investasi">Kembali ke investasi</Link>
+  <Link className="outline-link risk-back-link" href="/dashboard">Kembali ke dashboard</Link>
   <p className="bottom-disclaimer">Profil risiko merupakan dokumentasi preferensi, bukan rekomendasi atau jaminan kesesuaian suatu produk.</p>
  </AppShell>;
 }

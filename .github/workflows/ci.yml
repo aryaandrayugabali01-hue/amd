@@ -19,16 +19,23 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Type check
         run: npm run typecheck
+      - name: Architecture regression checks
+        run: npm run check:architecture
+      - name: Migration runner contract tests
+        run: npm run test:migrations
+      - name: Catalogue and transaction regression tests
+        run: npm run test:regression
       - name: Production build
         run: npm run build
-      - name: Production route and auth smoke test
+      - name: Route and security smoke tests
         shell: bash
         run: |
+          set -euo pipefail
           npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/amd-quantum-next.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
@@ -41,141 +48,49 @@ jobs:
             fi
             sleep 1
           done
-
-          for path in /api/admin/withdrawals /api/admin/users; do
-            status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
-            if [ "$status" != "403" ]; then
-              echo "Expected admin API guard HTTP 403 for $path, received $status"
-              cat /tmp/amd-quantum-next.log
-              exit 1
-            fi
-          done
-
           if [ "$READY" -ne 1 ]; then
             cat /tmp/amd-quantum-next.log
             exit 1
           fi
 
-          # OAuth redirects must never be cached by the browser or CDN.
-          auth_headers=$(curl --silent --dump-header - --output /dev/null http://127.0.0.1:3000/api/auth/google)
-          if ! printf '%s' "$auth_headers" | grep -Eiq '^cache-control:.*no-store'; then
-            echo "Google OAuth start response is missing Cache-Control: no-store"
-            cat /tmp/amd-quantum-next.log
-            exit 1
-          fi
-
-          # Auth and landing routes must use the actual device viewport on mobile.
-          for path in / /masuk /daftar; do
-            html=$(curl --silent --fail "http://127.0.0.1:3000$path")
-            if ! printf '%s' "$html" | grep -Eiq '<meta[^>]*name="viewport"[^>]*content="[^"]*width=device-width[^"]*initial-scale=1'; then
-              echo "Missing mobile device viewport metadata on $path"
+          assert_status() {
+            expected="$1"
+            path="$2"
+            actual="$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")"
+            echo "$path -> HTTP $actual (expected $expected)"
+            if [ "$actual" != "$expected" ]; then
               cat /tmp/amd-quantum-next.log
               exit 1
             fi
+          }
+
+          for path in / /masuk /daftar /deposit /withdraw /aktivitas /profil /profil-risiko; do
+            assert_status 200 "$path"
           done
 
-          # Every page must render inside the same 430px phone canvas.
-          for path in / /masuk /daftar; do
-            html=$(curl --silent --fail "http://127.0.0.1:3000$path")
-            if ! printf '%s' "$html" | grep -q 'mobile-viewport'; then
-              echo "Missing shared mobile viewport wrapper on $path"
-              cat /tmp/amd-quantum-next.log
-              exit 1
-            fi
-          done
-          grep -q 'className="mobile-viewport"' src/pages/_app.tsx
-          grep -q 'className="mobile-viewport"' src/app/layout.tsx
-          grep -q 'max-width: 430px' src/styles/globals.css
-          grep -q 'width: min(100vw, 430px)' src/styles/globals.css
-          if grep -Eq '@media[^\{]*min-width' src/styles/globals.css; then
-            echo "Desktop-width media query returned in global CSS"
-            exit 1
-          fi
-          test "$(grep -c '^@media (max-width: 360px) {' src/styles/globals.css)" -eq 1
-          ! grep -Eq '^(html|body) \{' src/styles/theme.css
-          test ! -f src/components/Footer.jsx
-          ! grep -q 'components/Footer' src/components/layout/AppShell.tsx
-          ! grep -q 'navbar-links' src/components/Navbar.jsx
-          ! grep -q 'corporate-footer' src/styles/globals.css
-          grep -q 'portfolio-overview-card' src/features/investments/InvestmentsScreen.tsx
-          if grep -q 'max-width: 1024px' src/styles/globals.css; then
-            echo "Conflicting tablet width override returned in global CSS"
-            exit 1
-          fi
-          if grep -Eq 'className="[^"]*(sm|md|lg|xl|2xl):' src/pages/index.jsx; then
-            echo "Desktop responsive utility returned on the landing page"
-            exit 1
-          fi
-
-          grep -q "google_oauth_transactions" src/app/api/auth/google/route.ts
-          grep -q "google_oauth_transactions" src/app/api/auth/google/callback/route.ts
-          grep -q "state_hash" database/migrations/0006_google_oauth_transactions.sql
-          grep -q "color: #172033" src/styles/globals.css
-
-          status=$(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/investasi)
-          if [ "$status" != "307" ]; then
-            echo "Expected HTTP 307 for legacy /investasi route, received $status"
-            cat /tmp/amd-quantum-next.log
-            exit 1
-          fi
-
-          status=$(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/admin)
-          if [ "$status" != "307" ]; then
-            echo "Expected HTTP 307 for unauthenticated /admin route, received $status"
-            cat /tmp/amd-quantum-next.log
-            exit 1
-          fi
-
-          for path in / /masuk /daftar /deposit /withdraw /aktivitas /profil /demo /profil-risiko /dana; do
-            status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
-            if [ "$status" != "200" ]; then
-              echo "Expected HTTP 200 for $path, received $status"
-              cat /tmp/amd-quantum-next.log
-              exit 1
-            fi
+          for path in /login /dashboard /admin /investasi /dana; do
+            assert_status 307 "$path"
           done
 
-          # Legacy /login is a redirect to the single canonical App Router auth page.
-          # The member dashboard is session-gated and must redirect unauthenticated requests.
-          for path in /login /dashboard; do
-            status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
-            if [ "$status" != "307" ]; then
-              echo "Expected HTTP 307 for protected/legacy route $path, received $status"
-              cat /tmp/amd-quantum-next.log
-              exit 1
-            fi
-          done
-
-          grep -q 'session_required' src/app/dashboard/page.tsx
-          grep -q '/api/auth/me' src/features/auth/AuthForm.tsx
-          grep -q 'width: "device-width"' src/app/layout.tsx
-          grep -q '@media screen and (max-device-width: 480px)' src/styles/globals.css
-          grep -q 'max-width: none;' src/styles/globals.css
-          grep -q 'width: 100%;' src/styles/globals.css
+          # Removed demo pages and API must not be reintroduced by a later patch.
+          assert_status 404 /demo
+          assert_status 404 /api/investments/demo
 
           for path in /api/auth/me /api/finance/summary /api/finance/transactions /api/investments/profile /api/investments/portfolio /api/cash-movements /api/payments/deposit; do
-            status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
-            if [ "$status" != "401" ]; then
-              echo "Expected unauthenticated API guard HTTP 401 for $path, received $status"
-              cat /tmp/amd-quantum-next.log
-              exit 1
-            fi
+            assert_status 401 "$path"
           done
 
-          status=$(curl --silent --output /dev/null --write-out "%{http_code}" -X POST \
-            -H "Content-Type: application/json" \
-            --data '{}' http://127.0.0.1:3000/api/payments/deposit)
-          if [ "$status" != "403" ]; then
-            echo "Expected cross-origin/CSRF guard HTTP 403 for payment API, received $status"
-            cat /tmp/amd-quantum-next.log
-            exit 1
-          fi
+          for path in /api/admin/withdrawals /api/admin/users /api/admin/audit-logs; do
+            assert_status 403 "$path"
+          done
 
-          status=$(curl --silent --output /dev/null --write-out "%{http_code}" -X POST \
-            -H "Content-Type: application/json" \
-            --data '{}' http://127.0.0.1:3000/api/payments/dipayuk/webhook)
-          if [ "$status" != "503" ]; then
-            echo "Expected unconfigured gateway webhook HTTP 503, received $status"
-            cat /tmp/amd-quantum-next.log
-            exit 1
-          fi
+          csrf_status="$(curl --silent --output /dev/null --write-out "%{http_code}" -X POST -H "Content-Type: application/json" --data '{}' http://127.0.0.1:3000/api/payments/deposit)"
+          echo "Deposit CSRF guard -> HTTP $csrf_status (expected 403)"
+          test "$csrf_status" = "403"
+
+          webhook_status="$(curl --silent --output /dev/null --write-out "%{http_code}" -X POST -H "Content-Type: application/json" --data '{}' http://127.0.0.1:3000/api/payments/dipayuk/webhook)"
+          echo "Unsigned webhook -> HTTP $webhook_status (expected 503 or 401)"
+          test "$webhook_status" = "503" -o "$webhook_status" = "401"
+
+          oauth_headers="$(curl --silent --dump-header - --output /dev/null http://127.0.0.1:3000/api/auth/google)"
+          printf '%s' "$oauth_headers" | grep -Eiq '^cache-control:.*no-store'

@@ -13,6 +13,17 @@ interface Withdrawal {
 interface AdminUser {
  id:string;email:string;displayName:string;isActive:boolean;createdAt:string;
 }
+interface AdminAuditLog {
+ id:string;action:string;targetType:string;targetId:string|null;
+ details:Record<string,unknown>;createdAt:string;adminName:string;adminEmail:string;
+}
+const auditActionLabel:Record<string,string>={
+ approve_withdrawal:"Menyetujui penarikan",
+ reject_withdrawal:"Menolak penarikan",
+ settle_withdrawal:"Mencatat transfer selesai",
+ activate_user:"Mengaktifkan akun pengguna",
+ deactivate_user:"Menonaktifkan akun pengguna"
+};
 const statusLabel:Record<string,string>={
  pending_review:"Menunggu pemeriksaan",approved:"Disetujui, menunggu transfer",
  rejected:"Ditolak",settled:"Selesai"
@@ -21,26 +32,29 @@ const statusLabel:Record<string,string>={
 export function AdminConsoleScreen(){
  const [withdrawals,setWithdrawals]=useState<Withdrawal[]>([]);
  const [users,setUsers]=useState<AdminUser[]>([]);
+ const [auditLogs,setAuditLogs]=useState<AdminAuditLog[]>([]);
  const [loading,setLoading]=useState(true);
  const [forbidden,setForbidden]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [busyId,setBusyId]=useState("");
  const [payoutRefs,setPayoutRefs]=useState<Record<string,string>>({});
- const [activeTab,setActiveTab]=useState<"withdrawals"|"users">("withdrawals");
+ const [activeTab,setActiveTab]=useState<"withdrawals"|"users"|"audit">("withdrawals");
 
  const load=useCallback(async()=>{
   setLoading(true);setError("");setForbidden(false);
   try{
-   const [withdrawalResponse,userResponse]=await Promise.all([
+   const [withdrawalResponse,userResponse,auditResponse]=await Promise.all([
     fetch("/api/admin/withdrawals",{cache:"no-store"}),
-    fetch("/api/admin/users",{cache:"no-store"})
+    fetch("/api/admin/users",{cache:"no-store"}),
+    fetch("/api/admin/audit-logs?limit=100",{cache:"no-store"})
    ]);
-   if(withdrawalResponse.status===403||userResponse.status===403){setForbidden(true);return;}
-   if(!withdrawalResponse.ok||!userResponse.ok)throw new Error("Data panel admin tidak dapat dimuat.");
-   const [w,u]=await Promise.all([withdrawalResponse.json(),userResponse.json()]);
+   if(withdrawalResponse.status===403||userResponse.status===403||auditResponse.status===403){setForbidden(true);return;}
+   if(!withdrawalResponse.ok||!userResponse.ok||!auditResponse.ok)throw new Error("Data panel admin tidak dapat dimuat.");
+   const [w,u,a]=await Promise.all([withdrawalResponse.json(),userResponse.json(),auditResponse.json()]);
    setWithdrawals(w.requests as Withdrawal[]);
    setUsers(u.users as AdminUser[]);
+   setAuditLogs(a.logs as AdminAuditLog[]);
   }catch(err){setError(err instanceof Error?err.message:"Terjadi kesalahan.");}
   finally{setLoading(false);}
  },[]);
@@ -83,9 +97,9 @@ export function AdminConsoleScreen(){
 
  return <AppShell>
   <section className="page-heading-block">
-   <p className="eyebrow">AMD QUANTUM / OPERATIONS</p>
+   <p className="eyebrow">TUGAS UJIAN / AMD QUANTUM / OPERATIONS</p>
    <h1>Panel <span>admin</span></h1>
-   <p>Hanya penarikan dan kontrol akun pengguna.</p>
+   <p>Penarikan, kontrol akun, dan riwayat tindakan Admin.</p>
   </section>
   {forbidden?<div className="activity-card empty-activity large-empty"><strong>Akses admin diperlukan</strong><p>Akun ini tidak memiliki role admin. Panel ini hanya dapat dibuka oleh email yang diizinkan di konfigurasi server.</p></div>:<>
    <div className="admin-summary-grid">
@@ -96,6 +110,7 @@ export function AdminConsoleScreen(){
    <div className="direction-switch admin-tabs">
     <button className={activeTab==="withdrawals"?"direction-option selected income-selected":"direction-option"} onClick={()=>setActiveTab("withdrawals")}>Penarikan</button>
     <button className={activeTab==="users"?"direction-option selected income-selected":"direction-option"} onClick={()=>setActiveTab("users")}>Pengguna</button>
+    <button className={activeTab==="audit"?"direction-option selected income-selected":"direction-option"} onClick={()=>setActiveTab("audit")}>Aktivitas Admin</button>
    </div>
    {error&&<p className="form-error" role="alert">{error}</p>}
    {notice&&<p className="form-success" role="status">{notice}</p>}
@@ -104,7 +119,7 @@ export function AdminConsoleScreen(){
     <div className="section-heading"><div><p className="eyebrow">WITHDRAWAL REVIEW</p><h2>Permintaan penarikan</h2></div><button className="text-button" onClick={()=>void load()}>Muat ulang</button></div>
     {withdrawals.length===0?<div className="activity-card empty-activity"><strong>Belum ada permintaan penarikan</strong><p>Permintaan dari pengguna akan muncul di sini.</p></div>
     :withdrawals.map(item=><article className="admin-record-card" key={item.id}>
-      <div className="admin-record-head"><div><strong>{item.displayName}</strong><span>{item.email}</span></div><span className={item.status==="pending_review"?"demo-tag":item.status==="rejected"?"risk-pill":"chart-tag"}>{statusLabel[item.status]??item.status}</span></div>
+      <div className="admin-record-head"><div><strong>{item.displayName}</strong><span>{item.email}</span></div><span className={item.status==="pending_review"?"pending-review-tag":item.status==="rejected"?"risk-pill":"chart-tag"}>{statusLabel[item.status]??item.status}</span></div>
       <strong className="admin-record-amount">{formatIDR(item.amount)}</strong>
       <div className="admin-detail-grid">
        <span>Bank / e-wallet</span><strong>{item.destinationBank??"Belum ada"}</strong>
@@ -123,15 +138,32 @@ export function AdminConsoleScreen(){
        <button className="auth-submit" disabled={busyId===item.id||!(payoutRefs[item.id]??"").trim()} onClick={()=>void withdrawalAction(item,"settle")}>{busyId===item.id?"Memproses...":"Tandai transfer selesai"}</button>
       </div>}
     </article>)}
-   </section>:<section className="content-section">
+   </section>:activeTab==="users"?<section className="content-section">
     <div className="section-heading"><div><p className="eyebrow">USER MANAGEMENT</p><h2>Kontrol pengguna</h2></div><button className="text-button" onClick={()=>void load()}>Muat ulang</button></div>
     {users.length===0?<div className="activity-card empty-activity"><strong>Belum ada akun pengguna</strong><p>Pengguna terdaftar akan ditampilkan di sini.</p></div>
     :<div className="activity-card">{users.map(user=><div className="admin-user-row" key={user.id}>
       <div className="admin-user-details"><strong>{user.displayName}</strong><span>{user.email}</span><span>Terdaftar {formatDate(user.createdAt)}</span></div>
       <div className="admin-user-actions"><span className={user.isActive?"user-active-label":"user-disabled-label"}>{user.isActive?"Aktif":"Nonaktif"}</span><button className={user.isActive?"admin-danger-button":"admin-small-button"} disabled={busyId===user.id} onClick={()=>void toggleUser(user)}>{user.isActive?"Nonaktifkan":"Aktifkan"}</button></div>
     </div>)}</div>}
+   </section>:<section className="content-section">
+    <div className="section-heading"><div><p className="eyebrow">ADMIN AUDIT TRAIL</p><h2>Aktivitas Admin</h2></div><button className="text-button" onClick={()=>void load()}>Muat ulang</button></div>
+    <div className="activity-card">
+     {auditLogs.length===0
+      ?<div className="empty-activity"><strong>Belum ada aktivitas Admin</strong><p>Perubahan akun dan tindakan penarikan akan tercatat di sini.</p></div>
+      :auditLogs.map(log=><div className="activity-row" key={log.id}>
+        <div className="activity-icon">⌁</div>
+        <div className="activity-description">
+         <strong>{auditActionLabel[log.action]??log.action}</strong>
+         <span>{log.adminName} · {log.adminEmail} · {formatDate(log.createdAt)}</span>
+         <small>Target: {log.targetType}{log.targetId?" · "+log.targetId.slice(0,8):""}</small>
+         {typeof log.details.amount==="string"&&<small>Nominal: {formatIDR(log.details.amount)}</small>}
+         {typeof log.details.payoutReference==="string"&&<small>Referensi: {log.details.payoutReference}</small>}
+         {typeof log.details.isActive==="boolean"&&<small>Status akun: {log.details.isActive?"Aktif":"Nonaktif"}</small>}
+        </div>
+       </div>)}
+    </div>
    </section>}
   </>}
-  <p className="bottom-disclaimer">Admin tidak mengelola produk, valuasi, subscription, atau deposit. Semua perubahan akun dan tindakan penarikan dicatat di audit log.</p>
+  <p className="bottom-disclaimer">Admin tidak mengelola produk, valuasi, subscription, atau deposit. Riwayat tindakan Admin tersimpan di audit log.</p>
  </AppShell>;
 }

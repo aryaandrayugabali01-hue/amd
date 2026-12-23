@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 interface TransactionRow extends Record<string, unknown> {
   id: string;
-  direction: "income" | "expense";
+  direction: "income" | "expense" | "neutral";
   amount: string;
   currency: string;
   title: string;
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
       FROM (
         SELECT
           'deposit:' || p.id::text AS id,
-          'income'::text AS direction,
+          CASE WHEN p.status='paid' THEN 'income'::text ELSE 'neutral'::text END AS direction,
           p.amount::text AS amount,
           p.currency,
           'Deposit QRIS'::text AS title,
@@ -50,6 +50,8 @@ export async function GET(request: Request) {
           END AS "occurredAt",
           p.created_at AS "createdAt",
           CASE
+            WHEN p.status='pending' AND p.provider_reference IS NULL
+              THEN 'creating'
             WHEN p.status='pending' AND p.expires_at IS NOT NULL AND p.expires_at<=NOW()
               THEN 'expired'
             ELSE p.status
@@ -62,7 +64,7 @@ export async function GET(request: Request) {
 
         SELECT
           'withdrawal:' || w.id::text AS id,
-          'expense'::text AS direction,
+          CASE WHEN w.status='settled' THEN 'expense'::text ELSE 'neutral'::text END AS direction,
           w.amount::text AS amount,
           w.currency,
           'Penarikan dana'::text AS title,
@@ -137,7 +139,7 @@ export async function POST(request: Request) {
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const category = typeof body.category === "string" ? body.category.trim() : "";
     const notes = typeof body.notes === "string" ? body.notes.trim() : null;
-    const amountText = typeof body.amount === "number" ? String(body.amount) : body.amount;
+    const amountInput = typeof body.amount === "number" ? String(body.amount) : body.amount;
     const occurredAtInput = typeof body.occurredAt === "string" ? body.occurredAt : "";
 
     if (direction !== "income" && direction !== "expense") {
@@ -152,15 +154,16 @@ export async function POST(request: Request) {
     if (notes !== null && notes.length > 500) {
       return jsonError("Catatan maksimal 500 karakter.", 400);
     }
-    if (typeof amountText !== "string" || !/^\d{1,13}$/.test(amountText)) {
+    if (typeof amountInput !== "string" || !/^\d{1,13}$/.test(amountInput)) {
       return jsonError("Nominal harus berupa bilangan bulat positif.", 400);
     }
 
-    const amount = BigInt(amountText);
+    const amount = BigInt(amountInput);
     if (amount <= BigInt(0) || amount > BigInt(1_000_000_000_000)) {
       return jsonError("Nominal berada di luar batas yang diizinkan.", 400);
     }
 
+    const amountText = amount.toString();
     const occurredAt = occurredAtInput ? new Date(occurredAtInput) : new Date();
     if (Number.isNaN(occurredAt.getTime())) {
       return jsonError("Tanggal transaksi tidak valid.", 400);
@@ -203,7 +206,20 @@ export async function POST(request: Request) {
       LIMIT 1
     `);
     if (existing.length > 0) {
-      return NextResponse.json({ transaction: existing[0], duplicate: true });
+      const previous = existing[0];
+      const sameTransaction =
+        previous.direction === direction &&
+        previous.amount === amountText &&
+        previous.title === title &&
+        previous.category === category &&
+        previous.notes === notes &&
+        (!occurredAtInput || new Date(previous.occurredAt).getTime() === occurredAt.getTime());
+
+      if (!sameTransaction) {
+        return jsonError("Kunci permintaan sudah digunakan untuk data transaksi lain.", 409);
+      }
+
+      return NextResponse.json({ transaction: previous, duplicate: true });
     }
 
     return jsonError("Transaksi tidak dapat disimpan.", 500);

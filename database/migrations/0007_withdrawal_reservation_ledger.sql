@@ -84,7 +84,38 @@ BEGIN
     RAISE EXCEPTION 'WITHDRAWAL_INVALID_DESTINATION';
   END IF;
 
-  -- Serialize withdrawal requests for the same wallet.
+  -- Idempotent replay locks the request row first, matching Admin review order.
+  -- Do not hold the wallet account lock while waiting for an existing request row.
+  SELECT w.* INTO v_existing
+  FROM cash_movement_requests w
+  WHERE w.user_id = p_user_id
+    AND w.idempotency_key = p_idempotency_key
+    AND w.direction = 'withdrawal'
+  FOR UPDATE;
+
+  IF FOUND THEN
+    IF v_existing.amount <> p_amount
+       OR v_existing.destination_bank IS DISTINCT FROM p_destination_bank
+       OR v_existing.destination_account_name IS DISTINCT FROM p_destination_account_name
+       OR v_existing.destination_account_number IS DISTINCT FROM p_destination_account_number THEN
+      RAISE EXCEPTION 'WITHDRAWAL_IDEMPOTENCY_CONFLICT';
+    END IF;
+
+    SELECT id INTO v_wallet_available
+    FROM ledger_accounts
+    WHERE owner_user_id = p_user_id AND code = 'wallet_available'
+    LIMIT 1;
+
+    SELECT COALESCE(SUM(e.credit - e.debit),0)::BIGINT INTO v_available
+    FROM ledger_entries e
+    JOIN ledger_journals j ON j.id=e.journal_id AND j.status='posted'
+    WHERE e.account_id=v_wallet_available;
+
+    RETURN QUERY SELECT v_existing.id, v_existing.status, TRUE, v_available;
+    RETURN;
+  END IF;
+
+  -- Serialize new withdrawal reservations on the user's available wallet.
   SELECT id INTO v_wallet_available
   FROM ledger_accounts
   WHERE owner_user_id = p_user_id AND code = 'wallet_available'
@@ -95,13 +126,14 @@ BEGIN
     RETURN;
   END IF;
 
-  -- Idempotent replay: never reserve the same request twice.
+  -- Recheck after acquiring the wallet lock. This is a plain read deliberately:
+  -- it must not wait for an Admin-held request row while this function owns wallet lock.
   SELECT w.* INTO v_existing
   FROM cash_movement_requests w
   WHERE w.user_id = p_user_id
     AND w.idempotency_key = p_idempotency_key
     AND w.direction = 'withdrawal'
-  FOR UPDATE;
+  LIMIT 1;
 
   IF FOUND THEN
     IF v_existing.amount <> p_amount
@@ -181,7 +213,6 @@ BEGIN
   RETURN QUERY SELECT p_request_id,'pending_review'::TEXT,FALSE,v_available;
 END;
 $$;
-
 CREATE OR REPLACE FUNCTION review_withdrawal_request(
   p_request_id UUID,
   p_admin_id UUID,

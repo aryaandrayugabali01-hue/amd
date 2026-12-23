@@ -44,8 +44,8 @@ export default function LandingPage() {
       <div className="pointer-events-none fixed landing-fixed inset-x-0 top-0 -z-0 h-[620px] bg-[radial-gradient(ellipse_at_top,rgba(0,242,255,0.15),transparent_60%)]" />
 
       <nav className="fixed landing-fixed z-50 flex w-full items-center justify-between border-b border-white/10 bg-quantum-dark/85 px-5 py-4 backdrop-blur-xl">
-        <Link href="/" aria-label="AMD Quantum beranda" className="shrink-0">
-          <Image src="/assets/amd-logo.svg" alt="AMD Quantum" width={210} height={63} priority className="h-9 w-auto" />
+        <Link href="/" aria-label="TUGAS UJIAN AMD Quantum beranda" className="shrink-0">
+          <div className="flex items-center gap-2"><Image src="/assets/amd-logo.svg" alt="AMD Quantum" width={210} height={63} priority className="h-9 w-auto" /><span className="assignment-tag">TUGAS UJIAN</span></div>
         </Link>
         <div className="hidden items-center gap-8 text-sm font-semibold text-slate-400">
           <a href="#about" className="transition hover:text-quantum-neon">Platform</a>
@@ -62,7 +62,7 @@ export default function LandingPage() {
         <div className="absolute left-1/2 top-36 -z-10 h-72 w-[min(88vw,760px)] -translate-x-1/2 rounded-full bg-quantum-neon/10 blur-[110px]" />
         <span className="mb-7 inline-flex items-center gap-2 rounded-full border border-quantum-neon/25 bg-quantum-blue/70 px-4 py-2 text-[9px] font-extrabold uppercase tracking-[0.2em] text-quantum-neon">
           <span className="h-1.5 w-1.5 rounded-full bg-quantum-neon shadow-[0_0_12px_rgba(0,242,255,0.9)]" />
-          Investment marketplace · AMD Quantum
+          TUGAS UJIAN · APLIKASI INVESTASI
         </span>
         <h1 className="max-w-5xl text-4xl font-black leading-[1.08] tracking-[-0.05em]">
           Infrastruktur digital untuk
@@ -85,7 +85,7 @@ export default function LandingPage() {
 
         <div className="mt-16 w-full max-w-4xl rounded-[26px] border border-quantum-neon/20 bg-gradient-to-br from-quantum-blue/95 via-[#0b1b31] to-black/90 p-4 text-left shadow-2xl shadow-black/40">
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
-            <div><p className="text-[9px] font-extrabold tracking-[0.2em] text-slate-500">MEMBER WORKSPACE</p><h2 className="mt-1 text-sm font-bold">AMD Quantum Dashboard</h2></div>
+            <div><p className="text-[9px] font-extrabold tracking-[0.2em] text-slate-500">MEMBER WORKSPACE</p><h2 className="mt-1 text-sm font-bold">TUGAS UJIAN · AMD Quantum</h2></div>
             <span className="rounded-full border border-quantum-neon/25 bg-quantum-neon/5 px-3 py-1.5 text-[8px] font-extrabold tracking-wider text-quantum-neon">ACCOUNT DATA</span>
           </div>
           <div className="mt-4 grid gap-3">
@@ -199,7 +199,7 @@ export default function LandingPage() {
           <Link href="/login" className="transition hover:text-quantum-neon">Masuk</Link>
           <Link href="/daftar" className="transition hover:text-quantum-neon">Buat Akun</Link>
         </div>
-        <p className="mt-7 text-[9px] text-slate-600">© {new Date().getFullYear()} AMD Quantum. Informasi dapat berubah mengikuti pembaruan platform.</p>
+        <p className="mt-7 text-[9px] text-slate-600">© {new Date().getFullYear()} AMD Quantum · TUGAS UJIAN.</p>
       </footer>
     </div>
   );

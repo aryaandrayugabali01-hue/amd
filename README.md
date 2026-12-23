@@ -1,10 +1,12 @@
-# AMD Quantum
+# TUGAS UJIAN | AMD Quantum
 
-Marketplace investasi dan dashboard akun mobile-first untuk domain `amd-quantum.my.id`.
+**TUGAS UJIAN** adalah penanda akademik proyek ini. Hasil tugasnya adalah membangun **aplikasi investasi AMD Quantum**, bukan aplikasi administrasi sekolah.
+
+AMD Quantum merupakan marketplace investasi dan dashboard akun mobile-first untuk domain `amd-quantum.my.id`. Kode proyek memuat autentikasi, katalog produk investasi, profil risiko, portfolio/subscription, wallet ledger, deposit QRIS Dipayuk, penarikan, dan panel Admin.
 
 ## Menjalankan aplikasi
 
-Persyaratan: Node.js 22 atau lebih baru dan npm.
+Persyaratan lokal: Node.js 22 atau lebih baru dan npm.
 
 1. Salin `.env.example` menjadi `.env.local`.
 2. Isi database dan konfigurasi keamanan.
@@ -21,164 +23,156 @@ Pemeriksaan:
 
 ```bash
 npm run typecheck
+npm run check:architecture
 npm run build
 npm start
 ```
 
-## Arsitektur produk
+## Ruang lingkup aplikasi investasi
 
-Halaman utama `/` langsung menampilkan marketplace:
-- Produk investasi dan informasi risiko.
-- Valuasi yang telah dipublikasikan dan disetujui.
-- Portofolio serta subscription milik investor.
-- Data contoh terpisah dengan label CONTOH DEMO.
+- **Marketplace:** katalog produk dan informasi risiko yang berasal dari tabel produk aktual.
+- **Member:** profil risiko, portfolio, permintaan subscription, saldo wallet aktual, riwayat aktivitas, deposit QRIS, dan pengajuan penarikan.
+- **Admin:** review penarikan, pengaktifan/nonaktifkan akun, serta audit log tindakan Admin.
+- **Pembukuan:** saldo berasal dari jurnal ledger server, bukan angka yang dihitung di browser.
+- **Tampilan:** mobile-first; viewport perangkat dipakai oleh App Router dan Pages Router.
 
-Produk, valuasi, dan subscription tidak dikelola dari panel admin.
+Produk, valuasi, dan subscription bukan data demo. Katalog publik hanya boleh menampilkan produk yang statusnya dibuka dan valuasinya sudah dipublikasikan serta disetujui.
 
-Panel admin `/admin` hanya untuk:
-- Memeriksa permintaan penarikan.
-- Menyetujui atau menolak permintaan penarikan.
-- Mencatat referensi transfer untuk menandai penarikan selesai.
-- Mengaktifkan atau menonaktifkan akun pengguna.
+## Penanda akademik
 
-## Login Google
+Identitas **TUGAS UJIAN** tampil pada metadata aplikasi, halaman utama, dan navbar halaman member/Admin. Nama produk tetap **AMD Quantum**.
 
-Halaman `/masuk` dan `/daftar` menyediakan Google OpenID Connect server-side dengan state, nonce, PKCE, verifikasi tanda tangan ID token via Google JWKS, issuer, audience, expiry, dan email terverifikasi.
+## Autentikasi Google
 
-Konfigurasi:
+Halaman `/masuk` dan `/daftar` memakai Google OpenID Connect server-side dengan state, nonce, PKCE, verifikasi tanda tangan ID token melalui Google JWKS, issuer, audience, expiry, serta email terverifikasi.
+
+Variabel server:
 - `GOOGLE_CLIENT_ID`
 - `GOOGLE_CLIENT_SECRET`
 - `GOOGLE_REDIRECT_URI`
 - `ADMIN_EMAILS`
 
-Callback production:
-`https://amd-quantum.my.id/api/auth/google/callback`
+Callback production: `https://amd-quantum.my.id/api/auth/google/callback`.
 
-Callback lokal:
-`http://localhost:3000/api/auth/google/callback`
-
-Role admin hanya diberikan kepada email Google terverifikasi yang dicantumkan di `ADMIN_EMAILS` (pisahkan dengan koma). Pendaftaran email/password biasa tidak dapat memberikan role admin. Jangan masukkan secret ke repository.
+Role Admin hanya diberikan kepada email Google terverifikasi yang dimasukkan ke `ADMIN_EMAILS`. Pembuatan akun melalui Google dilakukan setelah token valid. Penautan Google ke akun email/password mensyaratkan email akun tersebut telah terverifikasi.
 
 ## Deposit QRIS Dipayuk
 
-Deposit memakai API resmi yang didokumentasikan Dipayuk:
-- API base: `https://www.dipayuk.com/api`
-- Create invoice: `GET /create` dengan amount, ref, callback_url dan API key.
-- Layar checkout internal hanya menampilkan QRIS dari `qris_image` dan total tagihan dari `total`; checkout tidak menampilkan branding atau tombol gateway.
-- Webhook: `POST /api/payments/dipayuk/webhook`.
-- Header callback: `X-Dipay-Signature`, diverifikasi sebagai HMAC-SHA256 dari raw request body menggunakan API key merchant.
-- Hanya event `invoice.paid` dengan status paid, reference dan nominal yang cocok yang diproses.
-- Callback duplikat ditolak secara idempoten.
-- Pembayaran sandbox disimpan sebagai simulasi dan tidak mengkredit saldo.
-- Saldo tersedia dibukukan melalui double-entry ledger. Biaya gateway dicatat sebagai expense ketika hasil settlement gateway lebih rendah dari nominal yang dikreditkan.
+- API base: `https://www.dipayuk.com/api`.
+- Pembuatan invoice menggunakan nominal, reference, callback URL, dan API key merchant.
+- Checkout aplikasi menampilkan QRIS dan total tagihan.
+- Webhook `POST /api/payments/dipayuk/webhook` memeriksa HMAC-SHA256 dari raw body melalui header `X-Dipay-Signature`.
+- Hanya event `invoice.paid` dengan status, referensi, dan nominal yang cocok diproses.
+- Callback diproses idempoten; saldo dicatat melalui double-entry ledger.
+- Mode sandbox gateway tetap tersedia sebagai jalur uji pembayaran. Pembayaran sandbox tidak pernah mengkredit wallet produksi.
 
-Environment wajib:
-- `DIPAYUK_API_KEY` (server-only, jangan gunakan prefix `NEXT_PUBLIC_`).
+Variabel wajib: `DIPAYUK_API_KEY` (server-only; jangan gunakan prefix `NEXT_PUBLIC_`).
 
-Callback URL yang dikirim saat membuat tagihan mengikuti origin aplikasi yang menerima permintaan, sehingga preview dan production memiliki callback masing-masing.
+## Penarikan
 
-Skema payment intent, event gateway dan fungsi settlement ditambahkan pada migrasi `0005_dipayuk_qris.sql`. Migrasi `0008_dipayuk_settlement_validation.sql` mewajibkan `net + fee` sama persis dengan nominal pokok deposit sebelum wallet dikreditkan.
-
-Panel admin tetap tidak menangani deposit. Penarikan tetap melalui alur admin yang sudah ada; persetujuan dan pencatatan referensi transfer bukan transfer bank otomatis.
-
-## Urutan rilis database dan aplikasi
-
-1. Pastikan migrasi `0001` sampai `0006` telah diterapkan, termasuk `0006_google_oauth_transactions.sql`.
-2. Terapkan `0007_withdrawal_reservation_ledger.sql` untuk alur reservasi dan settlement penarikan.
-3. Terapkan `0008_dipayuk_settlement_validation.sql` sebelum merilis kode callback yang menggunakan validasi settlement ketat.
-4. Setelah migrasi berhasil, verifikasi environment Vercel lalu deploy commit `main`.
-5. Jalankan smoke test: login, saldo wallet, invoice QRIS, callback live/sandbox, riwayat deposit, penarikan tidak melebihi saldo, penolakan mengembalikan saldo, dan settlement Admin.
+Permintaan penarikan mencadangkan saldo melalui ledger. Admin dapat menyetujui, menolak, atau mencatat transfer selesai dengan referensi transfer. Status disetujui bukan bukti bahwa transfer bank telah dilakukan; transfer bank otomatis belum terintegrasi.
 
 ## Endpoint utama
 
 Autentikasi:
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `POST /api/auth/logout`
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`
 - `GET /api/auth/me`
-- `GET /api/auth/google`
-- `GET /api/auth/google/callback`
+- `GET /api/auth/google`, `GET /api/auth/google/callback`
 
 Investasi:
 - `GET /api/investments/products`
 - `GET /api/investments/portfolio`
 - `GET/PUT /api/investments/profile`
 - `POST /api/investments/subscriptions`
-- `GET /api/investments/demo`
 
-Deposit dan penarikan:
-- `GET/POST /api/payments/deposit`: riwayat/saldo serta pembuatan invoice QRIS.
-- `POST /api/payments/dipayuk/webhook`: callback settlement Dipayuk.
-- `GET/POST /api/cash-movements`: riwayat dan pengajuan penarikan pengguna.
+Keuangan:
+- `GET/POST /api/payments/deposit`
+- `POST /api/payments/dipayuk/webhook`
+- `GET/POST /api/cash-movements`
+- `GET /api/finance/summary`
+- `GET/POST /api/finance/transactions`
+
+Admin:
 - `GET /api/admin/withdrawals`
-- `PATCH /api/admin/withdrawals/{requestId}`: approve, reject, atau tandai settled setelah referensi transfer dimasukkan.
-
-Kontrol pengguna:
+- `PATCH /api/admin/withdrawals/{requestId}`
 - `GET /api/admin/users`
-- `PATCH /api/admin/users/{userId}`: aktifkan/nonaktifkan akun.
-- Endpoint admin memerlukan role admin di server. Nonaktifkan akun akan mencabut semua sesi pengguna.
+- `PATCH /api/admin/users/{userId}`
+- `GET /api/admin/audit-logs`
+
+Endpoint Admin memerlukan role Admin di server. Penonaktifan akun mencabut sesi pengguna.
+
+## Penghapusan demo
+
+Halaman saldo simulasi, penghasil kenaikan saldo acak, API contoh investasi, Redux demo state, dan tiga tabel `demo_*` dihapus dari produk.
+
+- `/demo` dan `/api/investments/demo` harus menjawab HTTP 404.
+- Migrasi `0003_demo_examples.sql` dipertahankan sebagai riwayat migrasi lama. Jangan menjalankannya secara terpisah atau mengulang seluruh migrasi pada database yang sudah terpasang.
+- Migrasi `0010_remove_demo_examples.sql` menghapus tabel lama `demo_investor_activity`, `demo_investment_valuations`, dan `demo_investment_products`.
+- Mode sandbox Dipayuk bukan simulasi saldo/keuntungan; mode tersebut tetap ditandai dan tidak mengkredit saldo.
+
+## Database dan migrasi
+
+Neon project: `twilight-unit-26412198`, database `amd_quantum`, branch `main`, PostgreSQL 17.
+
+Urutan migrasi:
+1. `0001_initial_finance.sql`
+2. `0002_investment_ledger.sql`
+3. `0003_demo_examples.sql` (legacy migration; dibersihkan oleh 0010)
+4. `0004_google_admin_gateway.sql`
+5. `0005_dipayuk_qris.sql`
+6. `0006_google_oauth_transactions.sql`
+7. `0007_withdrawal_reservation_ledger.sql`
+8. `0008_dipayuk_settlement_validation.sql`
+9. `0009_withdrawal_request_lock_order.sql`
+10. `0010_remove_demo_examples.sql`
+11. `0011_investment_product_approval.sql`
+
+**Catatan audit 23 Desember 2026:** database Neon `main` yang diperiksa sudah mempunyai struktur sampai settlement QRIS dan withdrawal, tetapi definisi fungsi `create_withdrawal_request` masih memakai lock order lama. Migrasi 0009 belum tercermin di database tersebut. Migrasi 0009 dan 0010 harus diterapkan berurutan setelah validasi rilis. Database yang diperiksa masih memiliki tiga tabel demo hingga migrasi 0010 diterapkan.
+
+Pada snapshot sebelum eksekusi Tahap 1, tabel registry migrasi belum tersedia. Registry dan runner ditambahkan dalam Tahap 1; lihat instruksi operasional di bawah.
+
+## Status katalog pada audit terakhir
+
+Pada pemeriksaan database 23 Desember 2026 terdapat tiga produk investasi di tabel aktual, semuanya berstatus `draft`, dan belum ada valuasi berstatus `published` yang disetujui. Karena itu katalog publik memang belum memiliki produk yang siap ditawarkan. Publikasi produk harus menunggu dokumen produk dan valuasi yang sah; jangan mengganti status hanya agar kartu produk muncul.
 
 ## Konfigurasi Vercel
 
-File referensi variabel produksi tersedia pada `deployment/vercel.env.example`. Isi nilai rahasia di Vercel Project Settings → Environment Variables (Production, Preview hanya bila diperlukan):
-- `DATABASE_URL`: pooled connection string dari Neon untuk database `amd_quantum`.
-- `SESSION_SECRET`: minimal 32 byte acak; gunakan nilai yang berbeda per environment.
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`: OAuth Google. Redirect production harus persis `https://amd-quantum.my.id/api/auth/google/callback` dan didaftarkan pada Google OAuth client.
-- `ADMIN_EMAILS`: daftar email Google terverifikasi yang diberi role Admin, dipisahkan koma.
-- `DIPAYUK_API_KEY`: API key merchant Dipayuk untuk invoice QRIS dan verifikasi webhook.
+Variabel produksi diatur pada Vercel Project Settings → Environment Variables:
+- `DATABASE_URL`
+- `SESSION_SECRET` (minimal 32 byte acak, berbeda per environment)
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
+- `ADMIN_EMAILS`
+- `DIPAYUK_API_KEY`
 
-`NODE_ENV` disediakan otomatis oleh Vercel. Tidak ada variabel `NEXT_PUBLIC_*` yang dibutuhkan; semua kredensial di atas harus tetap server-only. Jangan commit file `.env` atau mengisi placeholder ke environment produksi.
-
-## Database Neon
-
-Project:
-- Project ID: `twilight-unit-26412198`
-- Database: `amd_quantum`
-- Branch: `main`
-- Region: `aws-ap-southeast-1`
-- PostgreSQL 17
-
-Migrasi:
-- `0001_initial_finance.sql`: akun, sesi, rate limit, dan catatan transaksi.
-- `0002_investment_ledger.sql`: profil investor, produk, subscription, valuasi, penarikan, dan double-entry ledger.
-- `0003_demo_examples.sql`: contoh produk, valuasi, dan investor yang terisolasi.
-- `0004_google_admin_gateway.sql`: role, Google identity, audit admin, payment intent, dan gateway event.
-- `0005_dipayuk_qris.sql`: settlement QRIS, saldo wallet, dan ledger fee.
-- `0006_google_oauth_transactions.sql`: penyimpanan state, nonce, dan PKCE Google OAuth di server.
-- `0007_withdrawal_reservation_ledger.sql`: reservasi saldo withdrawal, pengembalian dana saat ditolak, dan jurnal settlement saat Admin mencatat transfer selesai.
-- `0008_dipayuk_settlement_validation.sql`: validasi rekonsiliasi net dan fee gateway sebelum kredit wallet.
-
-Data demo disimpan di tabel `demo_*` dan membawa label `CONTOH DEMO`. Data ini tidak digunakan dalam perhitungan saldo atau portofolio aktual.
-
-## Status operasional
-
-- Google OAuth: kode sudah ada, tetapi kredensial OAuth harus tersedia di environment.
-- Admin: email Google terverifikasi harus dicantumkan di `ADMIN_EMAILS`.
-- Deposit: adapter Dipayuk tersedia; API key merchant dan migrasi 0005 serta 0008 diperlukan untuk settlement QRIS.
-- Withdrawal: endpoint aplikasi telah memanggil fungsi reservasi dan review ledger; fungsi tersebut baru tersedia setelah migrasi `0007_withdrawal_reservation_ledger.sql` diterapkan. Penolakan mengembalikan dana ke wallet; Admin hanya menandai selesai setelah transfer manual dilakukan dan referensinya dicatat. Bank transfer otomatis belum terintegrasi.
-- Produk dan valuasi aktual: katalog tetap hanya menampilkan produk dan valuasi aktual yang telah dipublikasikan dan disetujui.
-- Deployment production dan domain custom harus diverifikasi pada project Vercel.
-
-## Tampilan
-
-- Mobile-first, satu kolom, lebar fokus 320–480 CSS px.
-- Navy `#001F3F`, silver `#C0C7D1`, neon cyan `#00E5FF`.
-- Navigasi bawah: Beranda, Aktivitas, Profil.
-
+Semua kredensial tetap server-only. Jangan commit file `.env` atau nilai rahasia.
 
 ## Struktur aplikasi
 
-Antarmuka halaman menggunakan Next.js Pages Router pada `src/pages/`:
-- `index.jsx`: marketplace/landing.
-- `login.jsx`: login.
-- `dashboard.jsx`: dashboard investor.
-- `deposit.jsx`: checkout Dipayuk.
-- `withdraw.jsx`: pengajuan penarikan.
+- `src/app/`: App Router untuk autentikasi, dashboard, Admin, API, deposit, withdrawal, profil, dan halaman member.
+- `src/pages/`: Pages Router untuk landing page dan halaman legacy yang masih dipakai.
+- `src/features/`: fitur member, investasi, Admin, dan transaksi.
+- `src/components/`: komponen UI bersama.
+- `src/lib/server/`: autentikasi, session, database, dan kontrol keamanan.
+- `database/migrations/`: perubahan skema database berurutan.
 
-Komponen bersama berada di `src/components/` dan stylesheet utama berada di
-`src/styles/globals.css`. API, webhook, halaman Admin, dan rute App Router
-yang sudah ada tetap berada di `src/app/`. Aplikasi memakai kedua router
-Next.js secara berdampingan; jalur halaman tidak diduplikasi.
+Kedua router masih dipakai. Layout root keduanya wajib mempertahankan kontrak viewport yang sama sampai konsolidasi router selesai.
 
-`ProfitTicker` membaca saldo tersedia dari endpoint wallet aktual
-`GET /api/payments/deposit`. Nilainya tidak dibuat dari animasi atau data demo.
+## Validasi sebelum rilis
+
+1. `npm run typecheck`, `npm run check:architecture`, dan `npm run build` harus lulus.
+2. CI harus memastikan halaman demo tidak tersedia dan route investasi/auth/keuangan tetap terjaga.
+3. Migrasi 0009 dan 0010 harus diterapkan serta diverifikasi pada Neon sebelum kode yang bergantung padanya dirilis.
+4. Google sign-in, invoice QRIS, webhook sandbox/live, saldo ledger, penarikan, review Admin, dan riwayat transaksi harus diuji ujung-ke-ujung.
+5. Deployment Vercel harus memakai Node.js yang sama dengan versi CI dan runtime lokal.
+
+
+## Eksekusi Tahap 1
+
+- Runner \`scripts/migrate.mjs\` mencatat versi, checksum SHA-256, waktu, durasi, dan baseline pada \`schema_migrations\`. Ia memakai advisory lock PostgreSQL, transaksi per migrasi, dan menolak checksum yang berubah.
+- Baseline skema lama memverifikasi objek inti migrasi \`0001–0008\` sebelum menandai historinya.
+- Jalankan status dengan \`AMD_DATABASE_TARGET=test npm run migrate\`. Terapkan pada database baru dengan \`AMD_DATABASE_TARGET=test npm run migrate -- --apply\`. Pada skema lama gunakan \`AMD_DATABASE_TARGET=test npm run migrate -- --baseline --apply\` setelah memverifikasi branch database.
+- Target production memerlukan dua flag eksplisit \`--allow-production --backup-confirmed\`; backup dan persetujuan tetap harus diverifikasi sebelum menjalankan perintah.
+- Migration \`0011\` menambah persetujuan produk. Katalog dan endpoint subscription mensyaratkan produk \`open\`, approver, waktu persetujuan, serta valuasi published yang disetujui.
+- Produk aktual tetap tersimpan. Pada snapshot uji tidak ada valuasi published, sehingga belum ada produk yang layak dipublikasikan.
+
+Pengujian migrasi Tahap 1 dilakukan pada Neon branch terisolasi. Database \`main\` dan production tidak dimigrasikan dalam pekerjaan ini.

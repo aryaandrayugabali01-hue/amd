@@ -149,6 +149,8 @@ jobs:
           grep -q 'subscriptionRequestKeysRef=useRef<Map<string,string>>(new Map())' src/features/investments/InvestmentsScreen.tsx
           grep -q 'subscriptionRequestKeysRef.current.get(requestSignature)' src/features/investments/InvestmentsScreen.tsx
           grep -q 'alreadyPendingInPortfolio' src/features/investments/InvestmentsScreen.tsx
+          grep -q 'if(portfolioError)throw new Error' src/features/investments/InvestmentsScreen.tsx
+          grep -q 'if(portfolioGuest)throw new Error' src/features/investments/InvestmentsScreen.tsx
           grep -q 'alreadyPendingInSession' src/features/investments/InvestmentsScreen.tsx
           grep -q 'duplicateWithdrawal=requests.find' src/features/cash-movements/CashMovementScreen.tsx
           grep -q 'sandbox:boolean|null' src/app/api/payments/deposit/route.ts

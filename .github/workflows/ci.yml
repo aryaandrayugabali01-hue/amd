@@ -66,6 +66,27 @@ jobs:
             fi
           done
 
+          # Every page must render inside the same 430px phone canvas.
+          for path in / /masuk /daftar; do
+            html=$(curl --silent --fail "http://127.0.0.1:3000$path")
+            if ! printf '%s' "$html" | grep -q 'mobile-viewport'; then
+              echo "Missing shared mobile viewport wrapper on $path"
+              cat /tmp/amd-quantum-next.log
+              exit 1
+            fi
+          done
+          grep -q 'className="mobile-viewport"' src/pages/_app.tsx
+          grep -q 'className="mobile-viewport"' src/app/layout.tsx
+          grep -q 'max-width: 430px' src/styles/globals.css
+          if grep -q 'max-width: 1024px' src/styles/globals.css; then
+            echo "Conflicting tablet width override returned in global CSS"
+            exit 1
+          fi
+          if grep -Eq 'className="[^"]*(sm|md|lg|xl|2xl):' src/pages/index.jsx; then
+            echo "Desktop responsive utility returned on the landing page"
+            exit 1
+          fi
+
           grep -q "google_oauth_transactions" src/app/api/auth/google/route.ts
           grep -q "google_oauth_transactions" src/app/api/auth/google/callback/route.ts
           grep -q "state_hash" database/migrations/0006_google_oauth_transactions.sql

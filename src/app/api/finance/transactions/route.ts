@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 interface TransactionRow extends Record<string, unknown> {
   id: string;
-  direction: "income" | "expense";
+  direction: "income" | "expense" | "neutral";
   amount: string;
   currency: string;
   title: string;
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
       FROM (
         SELECT
           'deposit:' || p.id::text AS id,
-          'income'::text AS direction,
+          CASE WHEN p.status='paid' THEN 'income'::text ELSE 'neutral'::text END AS direction,
           p.amount::text AS amount,
           p.currency,
           'Deposit QRIS'::text AS title,
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
 
         SELECT
           'withdrawal:' || w.id::text AS id,
-          'expense'::text AS direction,
+          CASE WHEN w.status='settled' THEN 'expense'::text ELSE 'neutral'::text END AS direction,
           w.amount::text AS amount,
           w.currency,
           'Penarikan dana'::text AS title,
@@ -203,7 +203,20 @@ export async function POST(request: Request) {
       LIMIT 1
     `);
     if (existing.length > 0) {
-      return NextResponse.json({ transaction: existing[0], duplicate: true });
+      const previous = existing[0];
+      const sameTransaction =
+        previous.direction === direction &&
+        previous.amount === amountText &&
+        previous.title === title &&
+        previous.category === category &&
+        previous.notes === notes &&
+        new Date(previous.occurredAt).getTime() === occurredAt.getTime();
+
+      if (!sameTransaction) {
+        return jsonError("Kunci permintaan sudah digunakan untuk data transaksi lain.", 409);
+      }
+
+      return NextResponse.json({ transaction: previous, duplicate: true });
     }
 
     return jsonError("Transaksi tidak dapat disimpan.", 500);

@@ -30,6 +30,7 @@ export async function POST(request:Request) {
     return NextResponse.json({subscription:result,message:"Permintaan tercatat dan menunggu peninjauan."},{status:201});
   } catch(error) {
     const code=error instanceof Error?error.message:"";
+    if(code==="SUBSCRIPTION_IDEMPOTENCY_CONFLICT") return jsonError("Kunci pengajuan sudah digunakan untuk produk atau nominal lain.",409);
     if(code==="PRODUCT_NOT_AVAILABLE") return jsonError("Produk tidak tersedia.",404);
     if(code==="BELOW_MINIMUM") return jsonError("Nominal di bawah minimum produk.",400);
     if(code==="RISK_PROFILE_REQUIRED") return jsonError("Lengkapi profil risiko sebelum melanjutkan.",409);

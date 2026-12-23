@@ -142,7 +142,6 @@ jobs:
 
           grep -q 'getIdempotencyKey(signature:string)' src/features/cash-movements/CashMovementScreen.tsx
           grep -q 'idempotencyKeysRef=useRef<Map<string,string>>(new Map())' src/features/cash-movements/CashMovementScreen.tsx
-          grep -q 'getIdempotencyKey(signature:string)' src/features/cash-movements/CashMovementScreen.tsx
           grep -q 'depositSignature=JSON.stringify' src/features/cash-movements/CashMovementScreen.tsx
           grep -q 'withdrawalSignature=JSON.stringify' src/features/cash-movements/CashMovementScreen.tsx
           grep -q 'idempotencyKeysRef.current.delete(depositSignature)' src/features/cash-movements/CashMovementScreen.tsx

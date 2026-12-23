@@ -29,7 +29,6 @@ const statusLabel:Record<string,string>={
 
 export function InvestmentsScreen(){
  const [products,setProducts]=useState<Product[]>([]);
- const [upcomingProducts,setUpcomingProducts]=useState<Product[]>([]);
  const [portfolio,setPortfolio]=useState<Portfolio|null>(null);
  const [portfolioGuest,setPortfolioGuest]=useState(false);
  const [portfolioError,setPortfolioError]=useState("");
@@ -60,7 +59,6 @@ export function InvestmentsScreen(){
     }
     if(active){
       setProducts((actual.products??[]) as Product[]);
-      setUpcomingProducts((actual.upcomingProducts??[]) as Product[]);
       setPortfolio(portfolioPayload);
       setPortfolioGuest(guest);
       if(!guest&&!portfolioResponse.ok)setPortfolioError("Portofolio aktual belum dapat dimuat.");
@@ -190,7 +188,7 @@ export function InvestmentsScreen(){
     :products.length===0?<div className="activity-card empty-activity">
       <span className="empty-activity-icon">◈</span>
       <strong>Belum ada produk yang siap dibuka</strong>
-      <p>Produk pra-peluncuran tersedia di bawah. Pengajuan baru dibuka setelah informasi dan dokumen resminya lengkap.</p>
+      <p>Produk hanya ditampilkan setelah persetujuan produk dan valuasi resmi yang dipublikasikan berhasil diverifikasi.</p>
      </div>
     :<div className="dashboard-product-grid">
      {products.map(product=><article className="dashboard-plan-card" key={product.id}>
@@ -214,22 +212,6 @@ export function InvestmentsScreen(){
        </form>}
      </article>)}
     </div>}
-   {upcomingProducts.length>0&&<section className="content-section dashboard-section prelaunch-section">
-    <div className="section-heading">
-     <div><p className="eyebrow">DALAM PERSIAPAN</p><h2>Segera Hadir</h2></div>
-     <span className="chart-tag">PRA-PELUNCURAN</span>
-    </div>
-    <div className="dashboard-product-grid">
-     {upcomingProducts.map(product=><article className="dashboard-plan-card prelaunch-plan-card" key={product.id}>
-      <div className="dashboard-plan-heading">
-       <div><p className="eyebrow">{product.assetClass}</p><h3>{product.name}</h3></div>
-       <span className="chart-tag">SEGERA HADIR</span>
-      </div>
-      <p className="dashboard-plan-description">{product.description}</p>
-      <p className="dashboard-plan-risk">{product.riskDisclosure}</p>
-     </article>)}
-    </div>
-   </section>}
    {submitMessage&&<p className="form-success" role="status">{submitMessage}</p>}
   </section>
   <p className="bottom-disclaimer">Saldo berasal dari ledger wallet. Perubahan portofolio hanya ditampilkan berdasarkan valuasi yang tersedia; tidak ada imbal hasil harian yang dijanjikan.</p>

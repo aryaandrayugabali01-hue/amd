@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "check:architecture": "node scripts/check-architecture.mjs"
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
+    "test:migrations": "node --test tests/migrations.test.mjs",
+    "test:regression": "node --test tests/catalog.test.mjs",
+    "test": "npm run test:migrations && npm run test:regression"
   },
   "dependencies": {
     "next": "16.3.1",
@@ -24,5 +28,8 @@
     "autoprefixer": "^10.4.21",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.17"
+  },
+  "engines": {
+    "node": ">=22 <23"
   }
 }

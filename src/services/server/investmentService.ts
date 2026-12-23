@@ -91,13 +91,16 @@ export async function getAvailableProducts(): Promise<ProductRow[]> {
       latest.nav_per_unit::text AS "latestNav",
       latest.valuation_date::text AS "latestValuationDate"
     FROM investment_products p
-    LEFT JOIN LATERAL (
+    JOIN LATERAL (
       SELECT nav_per_unit,valuation_date
       FROM investment_valuations
-      WHERE product_id = p.id AND status = 'published' AND approved_by IS NOT NULL
+      WHERE product_id = p.id AND status = 'published'
+        AND approved_by IS NOT NULL AND published_at IS NOT NULL
       ORDER BY valuation_date DESC LIMIT 1
     ) latest ON TRUE
     WHERE p.status = 'open'
+      AND p.approved_by IS NOT NULL
+      AND p.approved_at IS NOT NULL
       AND (p.opens_at IS NULL OR p.opens_at <= NOW())
       AND (p.closes_at IS NULL OR p.closes_at > NOW())
     ORDER BY p.created_at DESC
@@ -135,15 +138,24 @@ export async function createSubscriptionRequest(input: {
     return { id: existingRequest[0].id, status: existingRequest[0].status, duplicate: true };
   }
 
-  const products = await queryRows<{ id: string; minimumAmount: string; riskLevel: string }>(sql`
-    SELECT id,minimum_amount::text AS "minimumAmount",risk_level AS "riskLevel"
-    FROM investment_products
-    WHERE id = ${input.productId}
-      AND status = 'open'
-      AND (opens_at IS NULL OR opens_at <= NOW())
-      AND (closes_at IS NULL OR closes_at > NOW())
+  const products = await queryRows<{ id: string; minimumAmount: string; riskLevel: string }>(sql\`
+    SELECT p.id,p.minimum_amount::text AS "minimumAmount",p.risk_level AS "riskLevel"
+    FROM investment_products p
+    WHERE p.id = \${input.productId}
+      AND p.status = 'open'
+      AND p.approved_by IS NOT NULL
+      AND p.approved_at IS NOT NULL
+      AND (p.opens_at IS NULL OR p.opens_at <= NOW())
+      AND (p.closes_at IS NULL OR p.closes_at > NOW())
+      AND EXISTS (
+        SELECT 1 FROM investment_valuations v
+        WHERE v.product_id = p.id
+          AND v.status = 'published'
+          AND v.approved_by IS NOT NULL
+          AND v.published_at IS NOT NULL
+      )
     LIMIT 1
-  `);
+  \`);
   const product = products[0];
   if (!product) throw new Error("PRODUCT_NOT_AVAILABLE");
   if (BigInt(input.amount) < BigInt(product.minimumAmount)) throw new Error("BELOW_MINIMUM");
@@ -249,26 +261,3 @@ export async function getInvestorPortfolio(userId: string) {
   };
 }
 
-
-/**
- * Pre-launch catalogue entries are intentionally separate from available products.
- * They are visible to members for discovery, but status='draft' prevents subscriptions.
- */
-export async function getUpcomingProducts(): Promise<ProductRow[]> {
-  const sql = getDb();
-  return queryRows<ProductRow>(sql`
-    SELECT
-      p.id,p.code,p.name,p.description,p.asset_class AS "assetClass",
-      p.minimum_amount::text AS "minimumAmount",
-      p.target_amount::text AS "targetAmount",
-      p.risk_level AS "riskLevel",p.term_days AS "termDays",
-      p.risk_disclosure AS "riskDisclosure",
-      p.opens_at AS "opensAt",p.closes_at AS "closesAt",
-      NULL::text AS "latestNav",
-      NULL::date AS "latestValuationDate"
-    FROM investment_products p
-    WHERE p.status='draft'
-      AND p.code IN ('AQ-LIQUID-01','AQ-FIXED-02','AQ-MULTI-03')
-    ORDER BY p.code ASC
-  `);
-}

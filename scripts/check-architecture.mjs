@@ -64,5 +64,14 @@ assert.ok(existsSync(join(root, "src/app/api/investments/products/route.ts")));
 assert.ok(existsSync(join(root, "src/app/api/payments/deposit/route.ts")));
 assert.ok(existsSync(join(root, "src/app/api/payments/dipayuk/webhook/route.ts")));
 assert.ok(existsSync(join(root, "src/lib/server/google-oauth.ts")));
+assert.ok(existsSync(join(root, "database/migrations/0011_investment_product_approval.sql")));
+const investmentService = read("src/services/server/investmentService.ts");
+assert.match(investmentService, /p\.approved_by IS NOT NULL/);
+assert.match(investmentService, /p\.approved_at IS NOT NULL/);
+assert.match(investmentService, /JOIN LATERAL/);
+assert.match(investmentService, /status = 'published'/);
+assert.doesNotMatch(investmentService, /getUpcomingProducts/);
+assert.doesNotMatch(read("src/app/api/investments/products/route.ts"), /upcomingProducts/);
+assert.doesNotMatch(read("src/features/investments/InvestmentsScreen.tsx"), /upcomingProducts/);
 
 console.log("Architecture contracts passed: exam label, investment app retained, demo modules removed, shared mobile viewport preserved.");

@@ -143,6 +143,17 @@ jobs:
           grep -q 'WITH updated_user AS' 'src/app/api/admin/users/[userId]/route.ts'
           grep -Fq "provider_payload->>'sandbox' AS \"storedSandbox\"" src/app/api/payments/dipayuk/webhook/route.ts
           grep -Fq 'intent.storedSandbox!=="true"' src/app/api/payments/dipayuk/webhook/route.ts
+          grep -q 'email_verified_at IS NOT NULL' src/lib/server/google-oauth.ts
+          grep -q 'GOOGLE_EMAIL_ALREADY_REGISTERED' src/lib/server/google-oauth.ts
+          grep -q 'google_email_already_registered' src/app/api/auth/google/callback/route.ts
+          ! grep -q 'Providers' src/app/layout.tsx
+          ! grep -q 'Providers' src/pages/_app.tsx
+          grep -q 'Providers' src/app/demo/page.tsx
+          grep -q 'const amount=BigInt(amountInput).toString()' src/app/api/payments/deposit/route.ts
+          grep -q 'const amount=BigInt(amountInput).toString()' src/app/api/investments/subscriptions/route.ts
+          grep -q 'const amountText = amount.toString()' src/app/api/finance/transactions/route.ts
+          test ! -f src/lib/server/ledger.ts
+
           ! grep -q 'idempotencyKey:globalThis.crypto.randomUUID()' src/features/cash-movements/CashMovementScreen.tsx
           grep -q 'session_required' src/app/dashboard/page.tsx
           grep -q '/api/auth/me' src/features/auth/AuthForm.tsx

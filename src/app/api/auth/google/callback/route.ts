@@ -5,6 +5,8 @@ import { createUserSession } from "@/lib/server/session";
 import { findOrCreateGoogleUser, verifyGoogleIdToken } from "@/lib/server/google-oauth";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 const legacyCookieNames = [
   "amd_google_state",
@@ -26,12 +28,20 @@ function clearLegacyOAuthCookies(response: NextResponse) {
   return response;
 }
 
+function preventOAuthCaching(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "no-store, max-age=0");
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Expires", "0");
+  return response;
+}
+
 function failure(request: Request, code: string) {
-  return clearLegacyOAuthCookies(
+  const response = clearLegacyOAuthCookies(
     NextResponse.redirect(
       new URL(`/masuk?error=${encodeURIComponent(code)}`, request.url),
     ),
   );
+  return preventOAuthCaching(response);
 }
 
 export async function GET(request: Request) {
@@ -50,6 +60,10 @@ export async function GET(request: Request) {
   }
 
   if (!code || !state) {
+    console.warn("Google OAuth callback missing parameters", {
+      hasCode: Boolean(code),
+      hasState: Boolean(state),
+    });
     return failure(request, "google_state_invalid");
   }
 
@@ -74,8 +88,29 @@ export async function GET(request: Request) {
 
     const oauthTransaction = transactions[0];
     if (!oauthTransaction) {
+      let stateStatus = "not_found_or_replayed";
+      try {
+        const priorTransactions = await queryRows<{ expired: boolean }>(sql`
+          SELECT expires_at <= NOW() AS expired
+          FROM google_oauth_transactions
+          WHERE state_hash = ${stateHash}
+          LIMIT 1
+        `);
+        if (priorTransactions[0]?.expired) stateStatus = "expired";
+      } catch (diagnosticError) {
+        console.error("Google OAuth state diagnostic failed", diagnosticError);
+      }
+
+      console.warn("Google OAuth state rejected", {
+        stateHashPrefix: stateHash.slice(0, 12),
+        stateStatus,
+      });
       return failure(request, "google_state_invalid");
     }
+
+    console.info("Google OAuth state accepted", {
+      stateHashPrefix: stateHash.slice(0, 12),
+    });
 
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -116,8 +151,10 @@ export async function GET(request: Request) {
     );
     const user = await findOrCreateGoogleUser(identity);
 
-    const response = clearLegacyOAuthCookies(
-      NextResponse.redirect(new URL("/dashboard", request.url)),
+    const response = preventOAuthCaching(
+      clearLegacyOAuthCookies(
+        NextResponse.redirect(new URL("/dashboard", request.url)),
+      ),
     );
     await createUserSession(user.id, response);
     return response;

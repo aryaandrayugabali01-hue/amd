@@ -37,6 +37,9 @@ for (const path of sourceFiles) {
 
 const css = read("src/styles/globals.css");
 assert.equal(/\.demo-/.test(css), false, "Demo-only CSS selector remains");
+assert.match(css, /width: min\(100vw, 430px\)/);
+assert.match(css, /@media screen and \(max-device-width: 480px\)/);
+assert.doesNotMatch(css, /@media[^\{]*min-width/);
 assert.match(read("src/features/admin/AdminConsoleScreen.tsx"), /pending-review-tag/);
 assert.doesNotMatch(read("src/features/admin/AdminConsoleScreen.tsx"), /demo-tag/);
 

@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { getDb, queryRows } from "@/lib/server/db";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 const legacyCookieNames = [
   "amd_google_state",
@@ -24,14 +26,23 @@ function clearLegacyOAuthCookies(response: NextResponse) {
   return response;
 }
 
+function preventOAuthCaching(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "no-store, max-age=0");
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Expires", "0");
+  return response;
+}
+
 export async function GET(request: Request) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const redirectUri = process.env.GOOGLE_REDIRECT_URI;
 
   if (!clientId || !clientSecret || !redirectUri) {
-    return NextResponse.redirect(
-      new URL("/masuk?error=google_not_configured", request.url),
+    return preventOAuthCaching(
+      NextResponse.redirect(
+        new URL("/masuk?error=google_not_configured", request.url),
+      ),
     );
   }
 
@@ -76,11 +87,20 @@ export async function GET(request: Request) {
     url.searchParams.set("code_challenge_method", "S256");
     url.searchParams.set("prompt", "select_account");
 
-    return clearLegacyOAuthCookies(NextResponse.redirect(url));
+    console.info("Google OAuth state stored", {
+      stateHashPrefix: stateHash.slice(0, 12),
+      expiresInSeconds: 600,
+    });
+
+    return preventOAuthCaching(
+      clearLegacyOAuthCookies(NextResponse.redirect(url)),
+    );
   } catch (error) {
     console.error("Google OAuth start failed", error);
-    return NextResponse.redirect(
-      new URL("/masuk?error=google_auth_failed", request.url),
+    return preventOAuthCaching(
+      NextResponse.redirect(
+        new URL("/masuk?error=google_auth_failed", request.url),
+      ),
     );
   }
 }

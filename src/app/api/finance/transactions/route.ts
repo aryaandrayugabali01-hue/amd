@@ -50,6 +50,8 @@ export async function GET(request: Request) {
           END AS "occurredAt",
           p.created_at AS "createdAt",
           CASE
+            WHEN p.status='pending' AND p.provider_reference IS NULL
+              THEN 'creating'
             WHEN p.status='pending' AND p.expires_at IS NOT NULL AND p.expires_at<=NOW()
               THEN 'expired'
             ELSE p.status

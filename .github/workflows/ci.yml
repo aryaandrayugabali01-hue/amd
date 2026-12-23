@@ -110,6 +110,10 @@ jobs:
           grep -q "google_oauth_transactions" src/app/api/auth/google/route.ts
           grep -q "google_oauth_transactions" src/app/api/auth/google/callback/route.ts
           grep -q "state_hash" database/migrations/0006_google_oauth_transactions.sql
+          grep -q "Google OAuth duplicate callback resolved by active session" src/app/api/auth/google/callback/route.ts
+          grep -q "providerError === \"invalid_grant\"" src/app/api/auth/google/callback/route.ts
+          grep -q "google_authorization_code_invalid" src/features/auth/AuthForm.tsx
+          grep -q "google_email_already_registered" src/features/auth/AuthForm.tsx
           grep -q "color: #172033" src/styles/globals.css
 
           status=$(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/investasi)

@@ -86,8 +86,9 @@ Panel admin tetap tidak menangani deposit. Penarikan tetap melalui alur admin ya
 1. Pastikan migrasi `0001` sampai `0006` telah diterapkan, termasuk `0006_google_oauth_transactions.sql`.
 2. Terapkan `0007_withdrawal_reservation_ledger.sql` untuk alur reservasi dan settlement penarikan.
 3. Terapkan `0008_dipayuk_settlement_validation.sql` sebelum merilis kode callback yang menggunakan validasi settlement ketat.
-4. Setelah migrasi berhasil, verifikasi environment Vercel lalu deploy commit `main`.
-5. Jalankan smoke test: login, saldo wallet, invoice QRIS, callback live/sandbox, riwayat deposit, penarikan tidak melebihi saldo, penolakan mengembalikan saldo, dan settlement Admin.
+4. Terapkan `0009_google_oauth_callback_idempotency.sql` sebelum merilis callback Google yang memakai status idempoten.
+5. Setelah migrasi berhasil, verifikasi environment Vercel lalu deploy commit `main`.
+6. Jalankan smoke test: login, saldo wallet, invoice QRIS, callback live/sandbox, riwayat deposit, penarikan tidak melebihi saldo, penolakan mengembalikan saldo, dan settlement Admin.
 
 ## Endpoint utama
 
@@ -147,6 +148,7 @@ Migrasi:
 - `0006_google_oauth_transactions.sql`: penyimpanan state, nonce, dan PKCE Google OAuth di server.
 - `0007_withdrawal_reservation_ledger.sql`: reservasi saldo withdrawal, pengembalian dana saat ditolak, dan jurnal settlement saat Admin mencatat transfer selesai.
 - `0008_dipayuk_settlement_validation.sql`: validasi rekonsiliasi net dan fee gateway sebelum kredit wallet.
+- `0009_google_oauth_callback_idempotency.sql`: status pemrosesan callback Google untuk menangani callback ganda tanpa mengulang pertukaran kode.
 
 Data demo disimpan di tabel `demo_*` dan membawa label `CONTOH DEMO`. Data ini tidak digunakan dalam perhitungan saldo atau portofolio aktual.
 

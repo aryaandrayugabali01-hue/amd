@@ -1151,6 +1151,11 @@ a {
   color: #ff9eac;
 }
 
+.pending-transaction-icon {
+  color: #ffd18d;
+  background: rgb(212 175 55 / 10%);
+}
+
 .logout-button {
   width: 100%;
   min-height: 45px;

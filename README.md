@@ -59,6 +59,8 @@ Callback lokal:
 
 Role admin hanya diberikan kepada email Google terverifikasi yang dicantumkan di `ADMIN_EMAILS` (pisahkan dengan koma). Pendaftaran email/password biasa tidak dapat memberikan role admin. Jangan masukkan secret ke repository.
 
+Akun Google yang belum pernah masuk dibuat otomatis setelah verifikasi token. Akun email/password yang belum memiliki `email_verified_at` tidak ditautkan otomatis hanya berdasarkan kecocokan alamat email; pengguna tetap dapat masuk dengan kata sandi. Penautan akun terverifikasi saja yang diizinkan.
+
 ## Deposit QRIS Dipayuk
 
 Deposit memakai API resmi yang didokumentasikan Dipayuk:

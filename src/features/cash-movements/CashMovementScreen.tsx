@@ -24,7 +24,7 @@ interface DepositInvoice {
   createdAt:string;
   expiresAt:string|null;
   paidAt:string|null;
-  sandbox:boolean;
+  sandbox:boolean|null;
 }
 interface PendingQrPayment {
   id:string;
@@ -162,6 +162,19 @@ export function CashMovementScreen({
       const normalizedAmount=BigInt(amount).toString();
       const depositSignature=JSON.stringify(["deposit",normalizedAmount]);
       const withdrawalSignature=JSON.stringify(["withdrawal",normalizedAmount,destinationBank.trim(),destinationAccountName.trim(),destinationAccountNumber.trim(),referenceNote.trim()]);
+
+      if(!isDeposit){
+        const duplicateWithdrawal=requests.find(item=>
+          ["pending_review","approved"].includes(item.status)
+          &&item.amount===normalizedAmount
+          &&(item.destinationBank??"").trim().toLowerCase()===destinationBank.trim().toLowerCase()
+          &&(item.destinationAccountName??"").trim().toLowerCase()===destinationAccountName.trim().toLowerCase()
+          &&(item.destinationAccountNumber??"").trim()===destinationAccountNumber.trim()
+        );
+        if(duplicateWithdrawal){
+          throw new Error("Permintaan penarikan dengan nominal dan rekening yang sama masih menunggu proses.");
+        }
+      }
 
       if(isDeposit){
         if(!gatewayReady)throw new Error("Gateway Dipayuk belum dikonfigurasi.");

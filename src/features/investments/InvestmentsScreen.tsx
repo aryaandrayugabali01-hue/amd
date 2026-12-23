@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect,useState,type FormEvent } from "react";
+import { useEffect,useRef,useState,type FormEvent } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { GoogleAuthLink } from "@/components/GoogleAuthLink";
 import { ProfitTicker } from "@/components/ProfitTicker";
@@ -41,6 +41,7 @@ export function InvestmentsScreen(){
  const [submitting,setSubmitting]=useState(false);
  const [submitMessage,setSubmitMessage]=useState("");
  const [submitError,setSubmitError]=useState("");
+ const subscriptionRequestRef=useRef<{signature:string;key:string}|null>(null);
 
  useEffect(()=>{
   let active=true;
@@ -79,17 +80,27 @@ export function InvestmentsScreen(){
  async function submitSubscription(event:FormEvent<HTMLFormElement>,product:Product){
   event.preventDefault();
   setSubmitting(true);setSubmitError("");setSubmitMessage("");
+  const requestSignature=JSON.stringify([product.id,amount]);
+  let requestKey=subscriptionRequestRef.current;
+  if(!requestKey||requestKey.signature!==requestSignature){
+    requestKey={signature:requestSignature,key:globalThis.crypto.randomUUID()};
+    subscriptionRequestRef.current=requestKey;
+  }
   try{
     const response=await fetch("/api/investments/subscriptions",{
       method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
       body:JSON.stringify({
         productId:product.id,amount,
         productRiskAcknowledged:riskAcknowledged,
-        idempotencyKey:globalThis.crypto.randomUUID()
+        idempotencyKey:requestKey.key
       })
     });
     const payload=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(payload.error??"Permintaan investasi gagal.");
+    if(!response.ok){
+      if(response.status<500)subscriptionRequestRef.current=null;
+      throw new Error(payload.error??"Permintaan investasi gagal.");
+    }
+    subscriptionRequestRef.current=null;
     setSubmitMessage("Permintaan tercatat dan menunggu pemeriksaan. Dana belum dipindahkan.");
     setActiveProductId("");
   }catch(err){setSubmitError(err instanceof Error?err.message:"Terjadi kesalahan.");}

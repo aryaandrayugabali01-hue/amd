@@ -84,6 +84,8 @@ export function InvestmentsScreen(){
   let requestSignature="";
   let requestKey="";
   try{
+    if(portfolioGuest)throw new Error("Masuk kembali untuk memeriksa portofolio akun.");
+    if(portfolioError)throw new Error("Portofolio belum dapat diverifikasi. Muat ulang halaman sebelum mengajukan investasi.");
     const normalizedAmount=BigInt(amount).toString();
     const alreadyPendingInPortfolio=(portfolio?.holdings??[]).some(holding=>
       holding.productId===product.id

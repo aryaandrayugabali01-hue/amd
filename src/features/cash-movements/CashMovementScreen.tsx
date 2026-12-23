@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect,useState,type FormEvent } from "react";
+import { useEffect,useRef,useState,type FormEvent } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { GoogleAuthLink } from "@/components/GoogleAuthLink";
 import { formatDate,formatIDR } from "@/lib/format";
@@ -56,6 +56,12 @@ export function CashMovementScreen({
 }={}){
   const direction=initialDirection;
   const isDeposit=direction==="deposit";
+  const idempotencyKeyRef=useRef<string|null>(null);
+
+  function getIdempotencyKey():string {
+    if(!idempotencyKeyRef.current)idempotencyKeyRef.current=globalThis.crypto.randomUUID();
+    return idempotencyKeyRef.current;
+  }
   const [amount,setAmount]=useState("");
   const [destinationBank,setDestinationBank]=useState("");
   const [destinationAccountName,setDestinationAccountName]=useState("");
@@ -157,12 +163,16 @@ export function CashMovementScreen({
           credentials:"same-origin",
           body:JSON.stringify({
             amount,
-            idempotencyKey:globalThis.crypto.randomUUID()
+            idempotencyKey:getIdempotencyKey()
           })
         });
         const payload=await response.json().catch(()=>({}));
-        if(!response.ok)throw new Error(payload.error??"Tagihan QRIS belum dapat dibuat.");
+        if(!response.ok){
+          if(response.status<500)idempotencyKeyRef.current=null;
+          throw new Error(payload.error??"Tagihan QRIS belum dapat dibuat.");
+        }
         if(payload.status==="paid"){
+          idempotencyKeyRef.current=null;
           setNotice("Pembayaran sudah dikonfirmasi dan tercatat pada saldo wallet.");
           await load();
           return;
@@ -185,6 +195,7 @@ export function CashMovementScreen({
             expiresAt:typeof payload.expiresAt==="string"?payload.expiresAt:null,
             qrImage
           });
+          idempotencyKeyRef.current=null;
           return;
         }
         throw new Error("Kode QRIS belum tersedia untuk tagihan ini. Coba buat tagihan baru.");
@@ -201,11 +212,15 @@ export function CashMovementScreen({
           destinationAccountName,
           destinationAccountNumber,
           referenceNote,
-          idempotencyKey:globalThis.crypto.randomUUID()
+          idempotencyKey:getIdempotencyKey()
         })
       });
       const payload=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(payload.error??"Permintaan penarikan gagal disimpan.");
+      if(!response.ok){
+        if(response.status<500)idempotencyKeyRef.current=null;
+        throw new Error(payload.error??"Permintaan penarikan gagal disimpan.");
+      }
+      idempotencyKeyRef.current=null;
       setAmount("");
       setReferenceNote("");
       setNotice(payload.message??"Permintaan penarikan berhasil dicatat.");

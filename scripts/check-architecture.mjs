@@ -47,12 +47,14 @@ const metadata = read("src/app/layout.tsx");
 const pagesApp = read("src/pages/_app.tsx");
 const navbar = read("src/components/Navbar.jsx");
 const landing = read("src/pages/index.jsx");
+const authForm = read("src/features/auth/AuthForm.tsx");
 assert.match(metadata, /title: "TUGAS UJIAN \| AMD Quantum"/);
 assert.match(metadata, /className="mobile-viewport"/);
 assert.match(pagesApp, /className="mobile-viewport"/);
 assert.match(pagesApp, /application-name" content="TUGAS UJIAN"/);
 assert.match(navbar, /TUGAS UJIAN/);
 assert.match(landing, /TUGAS UJIAN · APLIKASI INVESTASI/);
+assert.match(authForm, /assignment-tag.*TUGAS UJIAN/);
 
 const packageJson = JSON.parse(read("package.json"));
 assert.equal(packageJson.dependencies["@reduxjs/toolkit"], undefined);

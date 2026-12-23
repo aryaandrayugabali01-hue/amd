@@ -41,7 +41,7 @@ export function InvestmentsScreen(){
  const [submitting,setSubmitting]=useState(false);
  const [submitMessage,setSubmitMessage]=useState("");
  const [submitError,setSubmitError]=useState("");
- const subscriptionRequestRef=useRef<{signature:string;key:string}|null>(null);
+ const subscriptionRequestKeysRef=useRef<Map<string,string>>(new Map());
 
  useEffect(()=>{
   let active=true;
@@ -80,29 +80,30 @@ export function InvestmentsScreen(){
  async function submitSubscription(event:FormEvent<HTMLFormElement>,product:Product){
   event.preventDefault();
   setSubmitting(true);setSubmitError("");setSubmitMessage("");
-  let requestKey:{signature:string;key:string}|null=null;
+  let requestSignature="";
+  let requestKey="";
   try{
     const normalizedAmount=BigInt(amount).toString();
-    const requestSignature=JSON.stringify([product.id,normalizedAmount]);
-    requestKey=subscriptionRequestRef.current;
-    if(!requestKey||requestKey.signature!==requestSignature){
-      requestKey={signature:requestSignature,key:globalThis.crypto.randomUUID()};
-      subscriptionRequestRef.current=requestKey;
+    requestSignature=JSON.stringify([product.id,normalizedAmount]);
+    requestKey=subscriptionRequestKeysRef.current.get(requestSignature)??"";
+    if(!requestKey){
+      requestKey=globalThis.crypto.randomUUID();
+      subscriptionRequestKeysRef.current.set(requestSignature,requestKey);
     }
     const response=await fetch("/api/investments/subscriptions",{
       method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
       body:JSON.stringify({
         productId:product.id,amount:normalizedAmount,
         productRiskAcknowledged:riskAcknowledged,
-        idempotencyKey:requestKey.key
+        idempotencyKey:requestKey
       })
     });
     const payload=await response.json().catch(()=>({}));
     if(!response.ok){
-      if(response.status<500)subscriptionRequestRef.current=null;
+      if(response.status<500)subscriptionRequestKeysRef.current.delete(requestSignature);
       throw new Error(payload.error??"Permintaan investasi gagal.");
     }
-    subscriptionRequestRef.current=null;
+    subscriptionRequestKeysRef.current.delete(requestSignature);
     setSubmitMessage("Permintaan tercatat dan menunggu pemeriksaan. Dana belum dipindahkan.");
     setActiveProductId("");
   }catch(err){setSubmitError(err instanceof Error?err.message:"Terjadi kesalahan.");}

@@ -25,7 +25,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          <div className="mobile-viewport">{children}</div>
+        </Providers>
       </body>
     </html>
   );

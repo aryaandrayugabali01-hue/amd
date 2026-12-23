@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  let user;
+  let user: Awaited<ReturnType<typeof getCurrentUser>>;
 
   try {
     user = await getCurrentUser();

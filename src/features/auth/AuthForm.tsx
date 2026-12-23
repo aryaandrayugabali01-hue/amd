@@ -25,7 +25,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       google_identity_invalid:"Identitas Google tidak dapat diverifikasi.",
       account_disabled:"Akun ini sedang dinonaktifkan. Hubungi admin.",
       google_auth_failed:"Login Google gagal. Silakan coba kembali.",
-      admin_required:"Panel admin hanya dapat dibuka oleh akun admin."
+      admin_required:"Panel admin hanya dapat dibuka oleh akun admin.",
+      session_required:"Sesi login tidak ditemukan. Silakan masuk kembali.",
+      session_unavailable:"Sesi akun belum dapat diperiksa. Coba kembali beberapa saat lagi."
     };
     if(code&&messages[code])setError(messages[code]);
   },[]);
@@ -50,6 +52,23 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
       if (!response.ok) {
         setError(typeof payload.error === "string" ? payload.error : "Permintaan gagal.");
+        return;
+      }
+
+      // Verify that the browser can read the session cookie before navigating.
+      // This prevents a successful API response from looking like a broken
+      // post-login page when the session was not actually persisted.
+      const sessionResponse = await fetch("/api/auth/me", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+
+      if (!sessionResponse.ok) {
+        setError(
+          sessionResponse.status === 401
+            ? "Akun berhasil diproses, tetapi sesi belum terbentuk. Silakan coba masuk kembali."
+            : "Sesi akun belum dapat diverifikasi. Silakan coba kembali.",
+        );
         return;
       }
 
@@ -142,7 +161,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
         <p className="auth-switch">
           Pengguna baru maupun yang sudah memiliki akun dapat menggunakan Google.
-          <GoogleAuthLink className="google-auth-inline" />
         </p>
       </section>
 

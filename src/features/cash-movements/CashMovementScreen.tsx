@@ -156,6 +156,7 @@ export function CashMovementScreen({
       if(!/^\d{1,13}$/.test(amount)||BigInt(amount)<=0n){
         throw new Error("Masukkan nominal dalam Rupiah dengan angka bulat.");
       }
+      const normalizedAmount=BigInt(amount).toString();
 
       if(isDeposit){
         if(!gatewayReady)throw new Error("Gateway Dipayuk belum dikonfigurasi.");
@@ -164,8 +165,8 @@ export function CashMovementScreen({
           headers:{"Content-Type":"application/json"},
           credentials:"same-origin",
           body:JSON.stringify({
-            amount,
-            idempotencyKey:getIdempotencyKey(JSON.stringify(["deposit",amount]))
+            amount:normalizedAmount,
+            idempotencyKey:getIdempotencyKey(JSON.stringify(["deposit",normalizedAmount]))
           })
         });
         const payload=await response.json().catch(()=>({}));
@@ -209,12 +210,12 @@ export function CashMovementScreen({
         credentials:"same-origin",
         body:JSON.stringify({
           direction:"withdrawal",
-          amount,
+          amount:normalizedAmount,
           destinationBank,
           destinationAccountName,
           destinationAccountNumber,
           referenceNote,
-          idempotencyKey:getIdempotencyKey(JSON.stringify(["withdrawal",amount,destinationBank.trim(),destinationAccountName.trim(),destinationAccountNumber.trim(),referenceNote.trim()]))
+          idempotencyKey:getIdempotencyKey(JSON.stringify(["withdrawal",normalizedAmount,destinationBank.trim(),destinationAccountName.trim(),destinationAccountNumber.trim(),referenceNote.trim()]))
         })
       });
       const payload=await response.json().catch(()=>({}));

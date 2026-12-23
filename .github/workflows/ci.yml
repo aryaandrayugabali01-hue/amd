@@ -150,6 +150,12 @@ jobs:
           ! grep -q 'Providers' src/pages/_app.tsx
           grep -q 'Providers' src/app/demo/page.tsx
           grep -q 'const amount=BigInt(amountInput).toString()' src/app/api/payments/deposit/route.ts
+          grep -q 'const creationClaim=randomUUID()' src/app/api/payments/deposit/route.ts
+          grep -q "invoice_creation_claim'" src/app/api/payments/deposit/route.ts
+          grep -q 'NOW()-INTERVAL .90 seconds.' src/app/api/payments/deposit/route.ts
+          grep -Fq 'https://amd-quantum.my.id/api/payments/dipayuk/webhook' src/app/api/payments/deposit/route.ts
+          grep -q 'provider_payload->>.sandbox.' src/app/api/payments/dipayuk/webhook/route.ts
+
           grep -q 'const amount=BigInt(amountInput).toString()' src/app/api/investments/subscriptions/route.ts
           grep -q 'const amountText = amount.toString()' src/app/api/finance/transactions/route.ts
           grep -q '(!occurredAtInput || new Date(previous.occurredAt)' src/app/api/finance/transactions/route.ts

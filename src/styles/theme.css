@@ -25,15 +25,6 @@
  * Components should consume these tokens rather than defining brand colors
  * independently, keeping the mobile UI visually consistent.
  */
-html {
-  background: var(--amd-navy-deep);
-  color: var(--amd-text-primary);
-}
-
-body {
-  background: var(--amd-navy-deep);
-  color: var(--amd-text-primary);
-}
 
 ::selection {
   background: var(--amd-neon-cyan);

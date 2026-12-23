@@ -56,6 +56,14 @@ jobs:
             exit 1
           fi
 
+          # OAuth redirects must never be cached by the browser or CDN.
+          auth_headers=$(curl --silent --dump-header - --output /dev/null http://127.0.0.1:3000/api/auth/google)
+          if ! printf '%s' "$auth_headers" | grep -Eiq '^cache-control:.*no-store'; then
+            echo "Google OAuth start response is missing Cache-Control: no-store"
+            cat /tmp/amd-quantum-next.log
+            exit 1
+          fi
+
           # Auth and landing routes must use the actual device viewport on mobile.
           for path in / /masuk /daftar; do
             html=$(curl --silent --fail "http://127.0.0.1:3000$path")
@@ -78,6 +86,11 @@ jobs:
           grep -q 'className="mobile-viewport"' src/pages/_app.tsx
           grep -q 'className="mobile-viewport"' src/app/layout.tsx
           grep -q 'max-width: 430px' src/styles/globals.css
+          grep -q 'width: min(100vw, 430px)' src/styles/globals.css
+          if grep -Eq '@media[^\{]*min-width' src/styles/globals.css; then
+            echo "Desktop-width media query returned in global CSS"
+            exit 1
+          fi
           test "$(grep -c '^@media (max-width: 360px) {' src/styles/globals.css)" -eq 1
           ! grep -Eq '^(html|body) \{' src/styles/theme.css
           test ! -f src/components/Footer.jsx

@@ -80,17 +80,19 @@ export function InvestmentsScreen(){
  async function submitSubscription(event:FormEvent<HTMLFormElement>,product:Product){
   event.preventDefault();
   setSubmitting(true);setSubmitError("");setSubmitMessage("");
-  const requestSignature=JSON.stringify([product.id,amount]);
-  let requestKey=subscriptionRequestRef.current;
-  if(!requestKey||requestKey.signature!==requestSignature){
-    requestKey={signature:requestSignature,key:globalThis.crypto.randomUUID()};
-    subscriptionRequestRef.current=requestKey;
-  }
+  let requestKey:{signature:string;key:string}|null=null;
   try{
+    const normalizedAmount=BigInt(amount).toString();
+    const requestSignature=JSON.stringify([product.id,normalizedAmount]);
+    requestKey=subscriptionRequestRef.current;
+    if(!requestKey||requestKey.signature!==requestSignature){
+      requestKey={signature:requestSignature,key:globalThis.crypto.randomUUID()};
+      subscriptionRequestRef.current=requestKey;
+    }
     const response=await fetch("/api/investments/subscriptions",{
       method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
       body:JSON.stringify({
-        productId:product.id,amount,
+        productId:product.id,amount:normalizedAmount,
         productRiskAcknowledged:riskAcknowledged,
         idempotencyKey:requestKey.key
       })

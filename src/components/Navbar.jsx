@@ -11,14 +11,9 @@ export default function Navbar() {
           width={175}
           height={53}
           priority
-          className="h-9 w-auto"
+          className="h-10 w-auto"
         />
       </Link>
-      <nav className="navbar-links" aria-label="Navigasi halaman">
-        <Link href="/dashboard">Dashboard</Link>
-        <Link href="/deposit">Deposit</Link>
-        <Link href="/withdraw">Penarikan</Link>
-      </nav>
     </header>
   );
 }

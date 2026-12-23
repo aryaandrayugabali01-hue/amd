@@ -125,10 +125,11 @@ Urutan migrasi:
 8. `0008_dipayuk_settlement_validation.sql`
 9. `0009_withdrawal_request_lock_order.sql`
 10. `0010_remove_demo_examples.sql`
+11. `0011_investment_product_approval.sql`
 
 **Catatan audit 23 Desember 2026:** database Neon `main` yang diperiksa sudah mempunyai struktur sampai settlement QRIS dan withdrawal, tetapi definisi fungsi `create_withdrawal_request` masih memakai lock order lama. Migrasi 0009 belum tercermin di database tersebut. Migrasi 0009 dan 0010 harus diterapkan berurutan setelah validasi rilis. Database yang diperiksa masih memiliki tiga tabel demo hingga migrasi 0010 diterapkan.
 
-Belum ada tabel registry versi migrasi pada database yang diperiksa. Status migrasi masih perlu dikelola secara manual; tugas P0 untuk menambahkan migration registry dan runner tercantum di `docs/PROJECT_AUDIT_ACTION_PLAN.md`.
+Pada snapshot sebelum eksekusi Tahap 1, tabel registry migrasi belum tersedia. Registry dan runner ditambahkan dalam Tahap 1; lihat instruksi operasional di bawah.
 
 ## Status katalog pada audit terakhir
 
@@ -163,3 +164,15 @@ Kedua router masih dipakai. Layout root keduanya wajib mempertahankan kontrak vi
 3. Migrasi 0009 dan 0010 harus diterapkan serta diverifikasi pada Neon sebelum kode yang bergantung padanya dirilis.
 4. Google sign-in, invoice QRIS, webhook sandbox/live, saldo ledger, penarikan, review Admin, dan riwayat transaksi harus diuji ujung-ke-ujung.
 5. Deployment Vercel harus memakai Node.js yang sama dengan versi CI dan runtime lokal.
+
+
+## Eksekusi Tahap 1
+
+- Runner \`scripts/migrate.mjs\` mencatat versi, checksum SHA-256, waktu, durasi, dan baseline pada \`schema_migrations\`. Ia memakai advisory lock PostgreSQL, transaksi per migrasi, dan menolak checksum yang berubah.
+- Baseline skema lama memverifikasi objek inti migrasi \`0001–0008\` sebelum menandai historinya.
+- Jalankan status dengan \`AMD_DATABASE_TARGET=test npm run migrate\`. Terapkan pada database baru dengan \`AMD_DATABASE_TARGET=test npm run migrate -- --apply\`. Pada skema lama gunakan \`AMD_DATABASE_TARGET=test npm run migrate -- --baseline --apply\` setelah memverifikasi branch database.
+- Target production memerlukan dua flag eksplisit \`--allow-production --backup-confirmed\`; backup dan persetujuan tetap harus diverifikasi sebelum menjalankan perintah.
+- Migration \`0011\` menambah persetujuan produk. Katalog dan endpoint subscription mensyaratkan produk \`open\`, approver, waktu persetujuan, serta valuasi published yang disetujui.
+- Produk aktual tetap tersimpan. Pada snapshot uji tidak ada valuasi published, sehingga belum ada produk yang layak dipublikasikan.
+
+Pengujian migrasi Tahap 1 dilakukan pada Neon branch terisolasi. Database \`main\` dan production tidak dimigrasikan dalam pekerjaan ini.

@@ -22,6 +22,26 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* App Router and Pages Router share the same centered phone viewport. */
+.mobile-viewport {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  overflow-x: hidden;
+  background: #061426;
+}
+
+/* Tailwind fixed elements (notably the landing header) stay inside the phone canvas. */
+.mobile-viewport .fixed {
+  left: 50%;
+  right: auto;
+  width: 100%;
+  max-width: 430px;
+  transform: translateX(-50%);
+}
+
 button,
 a {
   font: inherit;
@@ -35,6 +55,7 @@ a {
 .mobile-stage {
   min-height: 100dvh;
   width: 100%;
+  max-width: 430px;
   display: flex;
   justify-content: center;
   background: transparent;
@@ -42,7 +63,7 @@ a {
 
 .app-shell {
   width: 100%;
-  max-width: 480px;
+  max-width: none;
   min-height: 100dvh;
   position: relative;
   padding: 0 18px calc(108px + env(safe-area-inset-bottom));
@@ -603,7 +624,7 @@ a {
   z-index: 20;
   left: 50%;
   bottom: 0;
-  width: min(100%, 480px);
+  width: min(100%, 430px);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
@@ -849,7 +870,7 @@ a {
 /* Authentication and real-account finance screens */
 .auth-screen {
   width: 100%;
-  max-width: 460px;
+  max-width: none;
   min-height: 100svh;
   min-height: 100dvh;
   margin: 0 auto;
@@ -2517,19 +2538,7 @@ a {
 }
 
 
-/* Keep member pages fitted to the actual phone/tablet viewport.
-   Large desktop screens retain the centered mobile-first canvas. */
-@media (max-width: 1024px) {
-  .app-shell {
-    max-width: none;
-    border-left: 0;
-    border-right: 0;
-  }
-
-  .bottom-navigation {
-    width: 100%;
-  }
-}
+/* One fixed phone canvas across every route and device width. */
 
 
 /* Minimal member checkout: show only the payable amount and the issued QRIS code. */
@@ -2543,7 +2552,7 @@ a {
 
 .app-shell-minimal {
   width: 100%;
-  max-width: 480px;
+  max-width: none;
   min-height: 100svh;
   min-height: 100dvh;
   display: flex;

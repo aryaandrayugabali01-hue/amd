@@ -134,6 +134,9 @@ jobs:
           grep -q 'session_required' src/app/dashboard/page.tsx
           grep -q '/api/auth/me' src/features/auth/AuthForm.tsx
           grep -q 'width: "device-width"' src/app/layout.tsx
+          grep -q '@media screen and (max-device-width: 480px)' src/styles/globals.css
+          grep -q 'max-width: none;' src/styles/globals.css
+          grep -q 'width: 100%;' src/styles/globals.css
 
           for path in /api/auth/me /api/finance/summary /api/finance/transactions /api/investments/profile /api/investments/portfolio /api/cash-movements /api/payments/deposit; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")

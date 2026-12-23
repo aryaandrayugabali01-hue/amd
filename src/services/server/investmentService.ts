@@ -138,10 +138,10 @@ export async function createSubscriptionRequest(input: {
     return { id: existingRequest[0].id, status: existingRequest[0].status, duplicate: true };
   }
 
-  const products = await queryRows<{ id: string; minimumAmount: string; riskLevel: string }>(sql\`
+  const products = await queryRows<{ id: string; minimumAmount: string; riskLevel: string }>(sql`
     SELECT p.id,p.minimum_amount::text AS "minimumAmount",p.risk_level AS "riskLevel"
     FROM investment_products p
-    WHERE p.id = \${input.productId}
+    WHERE p.id = ${input.productId}
       AND p.status = 'open'
       AND p.approved_by IS NOT NULL
       AND p.approved_at IS NOT NULL
@@ -155,7 +155,7 @@ export async function createSubscriptionRequest(input: {
           AND v.published_at IS NOT NULL
       )
     LIMIT 1
-  \`);
+  `);
   const product = products[0];
   if (!product) throw new Error("PRODUCT_NOT_AVAILABLE");
   if (BigInt(input.amount) < BigInt(product.minimumAmount)) throw new Error("BELOW_MINIMUM");

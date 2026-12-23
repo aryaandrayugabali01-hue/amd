@@ -55,13 +55,16 @@ export async function findOrCreateGoogleUser(identity:GoogleIdentity):Promise<Us
     return existingGoogle[0];
   }
 
-  const existingEmail=await queryRows<UserRow & {googleSub:string|null}>(sql`
-    SELECT id,email,display_name AS "displayName",role,is_active AS "isActive",google_sub AS "googleSub"
+  const existingEmail=await queryRows<UserRow & {googleSub:string|null;emailVerified:boolean}>(sql`
+    SELECT id,email,display_name AS "displayName",role,is_active AS "isActive",
+      google_sub AS "googleSub",(email_verified_at IS NOT NULL) AS "emailVerified"
     FROM app_users WHERE normalized_email=${normalizedEmail} LIMIT 1
   `);
   if(existingEmail[0]){
     if(!existingEmail[0].isActive) throw new Error("ACCOUNT_DISABLED");
     if(existingEmail[0].googleSub&&existingEmail[0].googleSub!==identity.sub) throw new Error("GOOGLE_ACCOUNT_MISMATCH");
+    // Matching an unverified email is not enough to take over a password account.
+    if(!existingEmail[0].emailVerified) throw new Error("GOOGLE_EMAIL_ALREADY_REGISTERED");
     const role=isAllowlistedAdminEmail(identity.email)?"admin":existingEmail[0].role;
     const linked=await queryRows<UserRow>(sql`
       UPDATE app_users SET

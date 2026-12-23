@@ -44,6 +44,7 @@ jobs:
 
           for path in /api/admin/withdrawals /api/admin/users /api/admin/audit-logs; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
+            echo "Admin API smoke $path -> HTTP $status"
             if [ "$status" != "403" ]; then
               echo "Expected admin API guard HTTP 403 for $path, received $status"
               cat /tmp/amd-quantum-next.log
@@ -203,6 +204,7 @@ jobs:
 
           for path in /api/auth/me /api/finance/summary /api/finance/transactions /api/investments/profile /api/investments/portfolio /api/cash-movements /api/payments/deposit; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
+            echo "Unauthenticated API smoke $path -> HTTP $status"
             if [ "$status" != "401" ]; then
               echo "Expected unauthenticated API guard HTTP 401 for $path, received $status"
               cat /tmp/amd-quantum-next.log
@@ -213,6 +215,7 @@ jobs:
           status=$(curl --silent --output /dev/null --write-out "%{http_code}" -X POST \
             -H "Content-Type: application/json" \
             --data '{}' http://127.0.0.1:3000/api/payments/deposit)
+          echo "Deposit CSRF smoke -> HTTP $status"
           if [ "$status" != "403" ]; then
             echo "Expected cross-origin/CSRF guard HTTP 403 for payment API, received $status"
             cat /tmp/amd-quantum-next.log
@@ -222,6 +225,7 @@ jobs:
           status=$(curl --silent --output /dev/null --write-out "%{http_code}" -X POST \
             -H "Content-Type: application/json" \
             --data '{}' http://127.0.0.1:3000/api/payments/dipayuk/webhook)
+          echo "Dipayuk webhook smoke -> HTTP $status"
           # 503 means no gateway key is configured; 401 means the key exists and
           # the unsigned test request was correctly rejected.
           if [ "$status" != "503" ] && [ "$status" != "401" ]; then

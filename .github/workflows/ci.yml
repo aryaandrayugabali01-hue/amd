@@ -56,7 +56,7 @@ jobs:
             exit 1
           fi
 
-          # Both Pages Router routes must use the actual device viewport on mobile.
+          # Auth and landing routes must use the actual device viewport on mobile.
           for path in / /masuk /daftar; do
             html=$(curl --silent --fail "http://127.0.0.1:3000$path")
             if ! printf '%s' "$html" | grep -Eiq '<meta[^>]*name="viewport"[^>]*content="[^"]*width=device-width[^"]*initial-scale=1'; then
@@ -107,6 +107,7 @@ jobs:
 
           grep -q 'session_required' src/app/dashboard/page.tsx
           grep -q '/api/auth/me' src/features/auth/AuthForm.tsx
+          grep -q 'width: "device-width"' src/app/layout.tsx
 
           for path in /api/auth/me /api/finance/summary /api/finance/transactions /api/investments/profile /api/investments/portfolio /api/cash-movements /api/payments/deposit; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")

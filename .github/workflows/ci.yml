@@ -78,6 +78,11 @@ jobs:
           grep -q 'className="mobile-viewport"' src/pages/_app.tsx
           grep -q 'className="mobile-viewport"' src/app/layout.tsx
           grep -q 'max-width: 430px' src/styles/globals.css
+          test ! -f src/components/Footer.jsx
+          ! grep -q 'components/Footer' src/components/layout/AppShell.tsx
+          ! grep -q 'navbar-links' src/components/Navbar.jsx
+          ! grep -q 'corporate-footer' src/styles/globals.css
+          grep -q 'portfolio-overview-card' src/features/investments/InvestmentsScreen.tsx
           if grep -q 'max-width: 1024px' src/styles/globals.css; then
             echo "Conflicting tablet width override returned in global CSS"
             exit 1

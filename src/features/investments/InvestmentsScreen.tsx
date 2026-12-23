@@ -130,21 +130,24 @@ export function InvestmentsScreen(){
       <GoogleAuthLink className="outline-link" />
     </div>
     :portfolioError?<div className="inline-error" role="alert">{portfolioError}</div>
-    :portfolio?<>
+    :portfolio?<div className="portfolio-overview-card">
       <div className="portfolio-summary-card dashboard-portfolio-card">
        <div><span>Modal posisi aktif</span><strong>{formatIDR(portfolio.investedAmount)}</strong></div>
        <div><span>Nilai valuasi terakhir</span><strong>{portfolio.currentValue===null?"Menunggu valuasi":formatIDR(portfolio.currentValue)}</strong></div>
        <div><span>Perubahan belum terealisasi</span><strong className={portfolio.unrealizedProfit===null?"":Number(portfolio.unrealizedProfit)>=0?"positive-value":"negative-value"}>{portfolio.unrealizedProfit===null?"Menunggu valuasi":(Number(portfolio.unrealizedProfit)>0?"+":"")+formatIDR(portfolio.unrealizedProfit)}</strong></div>
        {portfolio.unvaluedPositions>0&&<p>{portfolio.unvaluedPositions} posisi belum memiliki valuasi yang disetujui.</p>}
       </div>
-      {portfolio.holdings.length>0?<div className="activity-card portfolio-holdings">
+      {portfolio.holdings.length>0?<div className="portfolio-holdings">
        {portfolio.holdings.map(holding=><div className="activity-row" key={holding.subscriptionId}>
         <div className="activity-icon">◈</div>
         <div className="activity-description"><strong>{holding.productName}</strong><span>{statusLabel[holding.status]??holding.status}</span></div>
         <strong className="activity-amount">{formatIDR(holding.investedAmount)}</strong>
        </div>)}
-      </div>:<div className="activity-card empty-activity"><strong>Belum ada posisi investasi aktif</strong><p>Posisi akan muncul setelah pengajuan, pendanaan, dan aktivasi selesai diverifikasi.</p></div>}
-    </>:<div className="loading-panel"><span className="loading-spinner"/>Memuat portofolio...</div>}
+      </div>:<div className="portfolio-empty-inline">
+        <span className="portfolio-empty-icon" aria-hidden="true">◈</span>
+        <div><strong>Belum ada posisi investasi aktif</strong><p>Posisi akan muncul setelah pengajuan, pendanaan, dan aktivasi selesai diverifikasi.</p></div>
+      </div>}
+    </div>:<div className="loading-panel"><span className="loading-spinner"/>Memuat portofolio...</div>}
   </section>
 
   <section className="content-section dashboard-section">

@@ -55,7 +55,6 @@ a {
 .mobile-stage {
   min-height: 100dvh;
   width: 100%;
-  max-width: 430px;
   display: flex;
   justify-content: center;
   background: transparent;
@@ -642,7 +641,7 @@ a {
   justify-content: center;
   gap: 4px;
   color: #7e94a9;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 650;
   transition: color .2s ease;
 }
@@ -1393,11 +1392,11 @@ a {
 
 .portfolio-summary-card > div span {
   color: var(--amd-silver-muted);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .portfolio-summary-card > div strong {
-  font-size: 13px;
+  font-size: 15px;
   overflow-wrap: anywhere;
 }
 
@@ -1405,7 +1404,7 @@ a {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--amd-silver-muted);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.5;
 }
 
@@ -1639,20 +1638,6 @@ a {
 
 
 /* Shared AMD Quantum navigation and server-backed balance ticker */
-.navbar-links {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.navbar-links a {
-  color: var(--amd-silver);
-  font-size: 9px;
-  font-weight: 750;
-}
-.navbar-links a:hover,
-.navbar-links a:focus-visible {
-  color: var(--amd-neon-cyan);
-}
 .profit-ticker {
   display: flex;
   align-items: center;
@@ -1671,68 +1656,30 @@ a {
 }
 .profit-ticker-label {
   color: var(--amd-silver-muted);
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 850;
   letter-spacing: 1.2px;
 }
 .profit-ticker-value {
   color: var(--amd-text-primary);
-  font-size: 17px;
+  font-size: clamp(22px, 6vw, 27px);
   font-weight: 850;
   overflow-wrap: anywhere;
 }
 .profit-ticker-note {
   color: var(--amd-silver-muted);
-  font-size: 8px;
+  font-size: 10px;
   line-height: 1.4;
 }
 .profit-ticker-status {
   flex: 0 0 auto;
   color: var(--amd-neon-cyan);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 850;
   letter-spacing: .6px;
 }
-.corporate-footer {
-  margin: 28px 0 10px;
-  padding: 17px 4px 8px;
-  border-top: 1px solid var(--amd-border);
-  text-align: center;
-}
-.corporate-footer strong {
-  color: var(--amd-silver-bright);
-  font-size: 10px;
-  letter-spacing: .5px;
-}
-.corporate-footer p {
-  margin: 6px auto 11px;
-  max-width: 310px;
-  color: var(--amd-silver-muted);
-  font-size: 8px;
-  line-height: 1.6;
-}
-.corporate-footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 13px;
-}
-.corporate-footer-links a {
-  color: var(--amd-neon-cyan);
-  font-size: 8px;
-  font-weight: 750;
-}
-.corporate-footer small {
-  display: block;
-  margin-top: 11px;
-  color: #71869b;
-  font-size: 8px;
-}
 @media (max-width: 380px) {
-  .navbar-links { gap: 8px; }
-  .navbar-links a { font-size: 8px; }
-  .profit-ticker-value { font-size: 14px; }
+  .profit-ticker-value { font-size: 17px; }
 }
 
 
@@ -1757,7 +1704,7 @@ a {
 .dashboard-heading > div > p:last-child {
   margin: 8px 0 0;
   color: var(--amd-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .dashboard-balance-card {
@@ -1790,14 +1737,14 @@ a {
 .dashboard-balance-card .profit-ticker-note {
   max-width: 270px;
   margin-top: 5px;
-  font-size: 9px;
+  font-size: 10px;
 }
 .dashboard-balance-card .profit-ticker-status {
   padding: 8px 10px;
   border: 1px solid rgb(0 242 255 / 27%);
   border-radius: 999px;
   background: rgb(0 242 255 / 8%);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 1px;
 }
 .dashboard-actions {
@@ -1808,11 +1755,11 @@ a {
 }
 .dashboard-action {
   min-width: 0;
-  min-height: 66px;
+  min-height: 72px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 11px;
+  padding: 12px;
   border: 1px solid rgb(0 242 255 / 26%);
   border-radius: 15px;
   transition: transform .18s ease, border-color .18s ease, background .18s ease;
@@ -1850,27 +1797,72 @@ a {
   gap: 4px;
 }
 .dashboard-action strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
 }
 .dashboard-action small {
-  font-size: 8px;
+  font-size: 10px;
   line-height: 1.3;
   opacity: .72;
 }
 .dashboard-section {
-  margin-top: 25px;
+  margin-top: 29px;
 }
 .dashboard-section-intro {
-  margin: -5px 0 13px;
+  margin: -5px 0 15px;
   color: var(--amd-text-secondary);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.6;
 }
 .dashboard-portfolio-card {
-  border-color: rgb(0 242 255 / 27%);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.portfolio-overview-card {
+  overflow: hidden;
+  border: 1px solid rgb(0 242 255 / 27%);
+  border-radius: 17px;
   background: linear-gradient(145deg, #092744, #07192c);
 }
+.portfolio-empty-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px 17px;
+  border-top: 1px solid rgb(192 199 209 / 12%);
+}
+.portfolio-empty-inline > div { min-width: 0; }
+.portfolio-empty-inline strong {
+  display: block;
+  color: var(--amd-text-primary);
+  font-size: 12px;
+}
+.portfolio-empty-inline p {
+  margin: 5px 0 0;
+  color: var(--amd-silver-muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+.portfolio-empty-icon {
+  flex: 0 0 auto;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgb(0 242 255 / 20%);
+  border-radius: 10px;
+  color: var(--amd-neon-cyan);
+  background: rgb(0 242 255 / 7%);
+}
+.portfolio-holdings {
+  border-top: 1px solid rgb(192 199 209 / 12%);
+}
+.portfolio-holdings .activity-row {
+  min-height: 65px;
+  padding: 12px 16px;
+}
+
 .dashboard-product-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1902,13 +1894,13 @@ a {
 .dashboard-plan-heading h3 {
   margin: 0;
   color: var(--amd-text-primary);
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.3;
 }
 .dashboard-plan-description {
   margin: 11px 0 13px;
   color: var(--amd-text-secondary);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.65;
 }
 .dashboard-plan-metrics {
@@ -1928,18 +1920,18 @@ a {
 }
 .dashboard-plan-metrics span {
   color: var(--amd-silver-muted);
-  font-size: 8px;
+  font-size: 9px;
 }
 .dashboard-plan-metrics strong {
   color: var(--amd-text-primary);
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .dashboard-plan-risk {
   min-height: 32px;
   margin: 0 0 13px;
   color: var(--amd-silver-muted);
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.55;
 }
 .dashboard-plan-button {
@@ -1949,7 +1941,7 @@ a {
   border-radius: 10px;
   color: #03121d;
   background: var(--amd-neon-cyan);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 850;
   cursor: pointer;
   transition: background .18s ease, transform .18s ease;
@@ -1971,7 +1963,7 @@ a {
     gap: 7px;
   }
   .dashboard-action strong {
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 

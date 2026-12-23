@@ -57,13 +57,15 @@ export function CashMovementScreen({
 }={}){
   const direction=initialDirection;
   const isDeposit=direction==="deposit";
-  const idempotencyKeyRef=useRef<{signature:string;key:string}|null>(null);
+  const idempotencyKeysRef=useRef<Map<string,string>>(new Map());
 
   function getIdempotencyKey(signature:string):string {
-    if(!idempotencyKeyRef.current||idempotencyKeyRef.current.signature!==signature){
-      idempotencyKeyRef.current={signature,key:globalThis.crypto.randomUUID()};
+    let key=idempotencyKeysRef.current.get(signature);
+    if(!key){
+      key=globalThis.crypto.randomUUID();
+      idempotencyKeysRef.current.set(signature,key);
     }
-    return idempotencyKeyRef.current.key;
+    return key;
   }
   const [amount,setAmount]=useState("");
   const [destinationBank,setDestinationBank]=useState("");
@@ -158,6 +160,8 @@ export function CashMovementScreen({
         throw new Error("Masukkan nominal dalam Rupiah dengan angka bulat.");
       }
       const normalizedAmount=BigInt(amount).toString();
+      const depositSignature=JSON.stringify(["deposit",normalizedAmount]);
+      const withdrawalSignature=JSON.stringify(["withdrawal",normalizedAmount,destinationBank.trim(),destinationAccountName.trim(),destinationAccountNumber.trim(),referenceNote.trim()]);
 
       if(isDeposit){
         if(!gatewayReady)throw new Error("Gateway Dipayuk belum dikonfigurasi.");
@@ -167,16 +171,16 @@ export function CashMovementScreen({
           credentials:"same-origin",
           body:JSON.stringify({
             amount:normalizedAmount,
-            idempotencyKey:getIdempotencyKey(JSON.stringify(["deposit",normalizedAmount]))
+            idempotencyKey:getIdempotencyKey(depositSignature)
           })
         });
         const payload=await response.json().catch(()=>({}));
         if(!response.ok){
-          if(response.status<500)idempotencyKeyRef.current=null;
+          if(response.status<500)idempotencyKeysRef.current.delete(depositSignature);
           throw new Error(payload.error??"Tagihan QRIS belum dapat dibuat.");
         }
         if(payload.status==="paid"){
-          idempotencyKeyRef.current=null;
+          idempotencyKeysRef.current.delete(depositSignature);
           setNotice("Pembayaran sudah dikonfirmasi dan tercatat pada saldo wallet.");
           await load();
           return;
@@ -199,7 +203,7 @@ export function CashMovementScreen({
             expiresAt:typeof payload.expiresAt==="string"?payload.expiresAt:null,
             qrImage
           });
-          idempotencyKeyRef.current=null;
+          idempotencyKeysRef.current.delete(depositSignature);
           return;
         }
         throw new Error("Kode QRIS belum tersedia untuk tagihan ini. Coba buat tagihan baru.");
@@ -216,15 +220,15 @@ export function CashMovementScreen({
           destinationAccountName,
           destinationAccountNumber,
           referenceNote,
-          idempotencyKey:getIdempotencyKey(JSON.stringify(["withdrawal",normalizedAmount,destinationBank.trim(),destinationAccountName.trim(),destinationAccountNumber.trim(),referenceNote.trim()]))
+          idempotencyKey:getIdempotencyKey(withdrawalSignature)
         })
       });
       const payload=await response.json().catch(()=>({}));
       if(!response.ok){
-        if(response.status<500)idempotencyKeyRef.current=null;
+        if(response.status<500)idempotencyKeysRef.current.delete(withdrawalSignature);
         throw new Error(payload.error??"Permintaan penarikan gagal disimpan.");
       }
-      idempotencyKeyRef.current=null;
+      idempotencyKeysRef.current.delete(withdrawalSignature);
       setAmount("");
       setReferenceNote("");
       setNotice(payload.message??"Permintaan penarikan berhasil dicatat.");

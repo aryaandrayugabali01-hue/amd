@@ -125,11 +125,12 @@ export async function POST(request:Request){
     const body=await readJsonObject(request);
     if(!body)return jsonError("Format permintaan tidak valid.",400);
 
-    const amount=parseInteger(body.amount);
+    const amountInput=parseInteger(body.amount);
     const idempotencyKey=typeof body.idempotencyKey==="string"?body.idempotencyKey:randomUUID();
-    if(!/^\d{1,13}$/.test(amount)||BigInt(amount)<=0n||BigInt(amount)>1000000000000n){
+    if(!/^\d{1,13}$/.test(amountInput)||BigInt(amountInput)<=0n||BigInt(amountInput)>1000000000000n){
       return jsonError("Nominal deposit tidak valid.",400);
     }
+    const amount=BigInt(amountInput).toString();
     if(!uuidPattern.test(idempotencyKey))return jsonError("Kunci permintaan tidak valid.",400);
 
     const sql=getDb();

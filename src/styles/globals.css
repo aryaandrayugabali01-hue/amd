@@ -72,6 +72,21 @@ a {
   border-right: 1px solid rgb(192 199 209 / 5%);
 }
 
+.assignment-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid rgb(0 229 255 / 28%);
+  border-radius: 999px;
+  color: var(--amd-neon-cyan);
+  background: rgb(0 229 255 / 7%);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .9px;
+  white-space: nowrap;
+}
+
 .app-topbar {
   height: 76px;
   display: flex;
@@ -128,41 +143,13 @@ a {
   letter-spacing: 1px;
 }
 
-.connection-dot,
-.tiny-pulse,
-.demo-notice-dot {
+.connection-dot {
   display: inline-block;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--amd-neon-cyan);
   box-shadow: 0 0 10px rgb(0 229 255 / 70%);
-}
-
-.demo-notice {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 14px 0 23px;
-  padding: 11px 12px;
-  color: #d4e2ef;
-  background: rgb(0 229 255 / 6%);
-  border: 1px solid rgb(0 229 255 / 17%);
-  border-radius: 12px;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.demo-notice strong {
-  color: var(--amd-neon-cyan);
-  font-size: 9px;
-  letter-spacing: .8px;
-}
-
-.demo-notice-dot {
-  flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
 }
 
 .app-content {
@@ -1236,7 +1223,7 @@ a {
   white-space: nowrap;
 }
 
-.demo-tag {
+.pending-review-tag {
   display: inline-flex;
   align-items: center;
   padding: 5px 7px;
@@ -1250,7 +1237,6 @@ a {
   white-space: nowrap;
 }
 
-.demo-disclaimer,
 .pending-notice {
   margin-bottom: 12px;
   padding: 12px;
@@ -1261,8 +1247,6 @@ a {
   font-size: 9px;
   line-height: 1.65;
 }
-
-.demo-product-card { border-color: rgb(255 190 92 / 20%); }
 
 .product-metrics {
   display: grid;
@@ -1282,7 +1266,6 @@ a {
 
 .product-metrics span,
 .product-foot,
-.demo-history,
 .investment-product-card small {
   color: var(--amd-silver-muted);
   font-size: 9px;
@@ -1302,26 +1285,6 @@ a {
   margin-top: 10px;
 }
 
-.demo-history {
-  display: grid;
-  gap: 5px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--amd-border);
-}
-
-.demo-investor-row { min-height: 83px; }
-
-.demo-investor-amount {
-  margin-left: auto;
-  display: grid;
-  gap: 5px;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.demo-investor-amount strong { font-size: 10px; }
-.demo-investor-amount span { font-size: 9px; }
 .positive-value { color: var(--amd-neon-cyan) !important; }
 .negative-value { color: #ff9eac !important; }
 
@@ -1522,7 +1485,7 @@ a {
 }
 
 .admin-record-head strong { font-size: 11px; }
-.admin-record-head span:not(.demo-tag):not(.risk-pill):not(.chart-tag) {
+.admin-record-head span:not(.pending-review-tag):not(.risk-pill):not(.chart-tag) {
   color: var(--amd-silver-muted);
   font-size: 9px;
   overflow-wrap: anywhere;

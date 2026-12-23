@@ -8,7 +8,8 @@ export default function App({ Component, pageProps }: AppProps) {
     <div className="mobile-viewport">
       <Head>
         <meta name="theme-color" content="#050a18" />
-        <meta name="application-name" content="AMD Quantum" />
+        <meta name="application-name" content="TUGAS UJIAN" />
+        <meta name="description" content="Tugas ujian sekolah: aplikasi investasi AMD Quantum." />
       </Head>
       <Component {...pageProps} />
     </div>

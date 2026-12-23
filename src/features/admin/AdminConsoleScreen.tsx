@@ -97,7 +97,7 @@ export function AdminConsoleScreen(){
 
  return <AppShell>
   <section className="page-heading-block">
-   <p className="eyebrow">AMD QUANTUM / OPERATIONS</p>
+   <p className="eyebrow">TUGAS UJIAN / AMD QUANTUM / OPERATIONS</p>
    <h1>Panel <span>admin</span></h1>
    <p>Penarikan, kontrol akun, dan riwayat tindakan Admin.</p>
   </section>
@@ -119,7 +119,7 @@ export function AdminConsoleScreen(){
     <div className="section-heading"><div><p className="eyebrow">WITHDRAWAL REVIEW</p><h2>Permintaan penarikan</h2></div><button className="text-button" onClick={()=>void load()}>Muat ulang</button></div>
     {withdrawals.length===0?<div className="activity-card empty-activity"><strong>Belum ada permintaan penarikan</strong><p>Permintaan dari pengguna akan muncul di sini.</p></div>
     :withdrawals.map(item=><article className="admin-record-card" key={item.id}>
-      <div className="admin-record-head"><div><strong>{item.displayName}</strong><span>{item.email}</span></div><span className={item.status==="pending_review"?"demo-tag":item.status==="rejected"?"risk-pill":"chart-tag"}>{statusLabel[item.status]??item.status}</span></div>
+      <div className="admin-record-head"><div><strong>{item.displayName}</strong><span>{item.email}</span></div><span className={item.status==="pending_review"?"pending-review-tag":item.status==="rejected"?"risk-pill":"chart-tag"}>{statusLabel[item.status]??item.status}</span></div>
       <strong className="admin-record-amount">{formatIDR(item.amount)}</strong>
       <div className="admin-detail-grid">
        <span>Bank / e-wallet</span><strong>{item.destinationBank??"Belum ada"}</strong>

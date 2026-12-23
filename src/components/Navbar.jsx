@@ -13,6 +13,7 @@ export default function Navbar() {
           priority
           className="h-10 w-auto"
         />
+        <span className="assignment-tag">TUGAS UJIAN</span>
       </Link>
     </header>
   );

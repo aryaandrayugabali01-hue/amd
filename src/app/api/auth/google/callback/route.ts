@@ -124,6 +124,7 @@ export async function GET(request: Request) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code === "ACCOUNT_DISABLED") return failure(request, "account_disabled");
+    if (code === "GOOGLE_EMAIL_ALREADY_REGISTERED") return failure(request, "google_email_already_registered");
     if (
       code === "GOOGLE_EMAIL_NOT_VERIFIED" ||
       code === "GOOGLE_NONCE_INVALID" ||

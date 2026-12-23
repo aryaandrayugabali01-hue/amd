@@ -113,8 +113,30 @@ export async function createSubscriptionRequest(input: {
 }) {
   if (input.productRiskAcknowledged !== true) throw new Error("PRODUCT_RISK_ACK_REQUIRED");
   const sql = getDb();
-  const products = await queryRows<{ id: string; minimumAmount: string }>(sql`
-    SELECT id,minimum_amount::text AS "minimumAmount"
+
+  // Resolve an idempotent replay before product availability or risk-profile checks.
+  // A previously accepted request must remain replayable even if the product closes later.
+  const existingRequest = await queryRows<{
+    id: string;
+    status: string;
+    productId: string;
+    amount: string;
+  }>(sql`
+    SELECT id,status,product_id AS "productId",
+      requested_amount::text AS amount
+    FROM investment_subscriptions
+    WHERE user_id=${input.userId} AND idempotency_key=${input.idempotencyKey}
+    LIMIT 1
+  `);
+  if (existingRequest[0]) {
+    if (existingRequest[0].productId !== input.productId || existingRequest[0].amount !== input.amount) {
+      throw new Error("SUBSCRIPTION_IDEMPOTENCY_CONFLICT");
+    }
+    return { id: existingRequest[0].id, status: existingRequest[0].status, duplicate: true };
+  }
+
+  const products = await queryRows<{ id: string; minimumAmount: string; riskLevel: string }>(sql`
+    SELECT id,minimum_amount::text AS "minimumAmount",risk_level AS "riskLevel"
     FROM investment_products
     WHERE id = ${input.productId}
       AND status = 'open'
@@ -137,10 +159,7 @@ export async function createSubscriptionRequest(input: {
   if (!profiles[0]) throw new Error("RISK_PROFILE_REQUIRED");
 
   const riskOrder: Record<string, number> = { conservative: 1, moderate: 2, aggressive: 3 };
-  const productRiskRows = await queryRows<{ riskLevel: string }>(sql`
-    SELECT risk_level AS "riskLevel" FROM investment_products WHERE id = ${input.productId} LIMIT 1
-  `);
-  const productRisk = productRiskRows[0]?.riskLevel;
+  const productRisk = product.riskLevel;
   const productRiskOrder: Record<string, number> = { low: 1, moderate: 2, high: 3 };
   if (!productRisk || productRiskOrder[productRisk] > riskOrder[profiles[0].riskTolerance]) {
     throw new Error("RISK_MISMATCH");
@@ -161,13 +180,17 @@ export async function createSubscriptionRequest(input: {
   `);
   if (rows[0]) return rows[0];
 
-  const existing = await queryRows<{ id: string; status: string }>(sql`
-    SELECT id,status FROM investment_subscriptions
+  const existing = await queryRows<{ id: string; status: string; productId: string; amount: string }>(sql`
+    SELECT id,status,product_id AS "productId",requested_amount::text AS amount
+    FROM investment_subscriptions
     WHERE user_id = ${input.userId} AND idempotency_key = ${input.idempotencyKey}
     LIMIT 1
   `);
   if (!existing[0]) throw new Error("SUBSCRIPTION_CREATE_FAILED");
-  return { ...existing[0], duplicate: true };
+  if (existing[0].productId !== input.productId || existing[0].amount !== input.amount) {
+    throw new Error("SUBSCRIPTION_IDEMPOTENCY_CONFLICT");
+  }
+  return { id: existing[0].id, status: existing[0].status, duplicate: true };
 }
 
 interface HoldingRow extends Record<string, unknown> {

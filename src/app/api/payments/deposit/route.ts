@@ -59,6 +59,8 @@ export async function GET(){
       queryRows<PaymentIntentRow>(sql`
         SELECT id,amount::text AS amount,
           CASE
+            WHEN status='pending' AND provider_reference IS NULL
+              THEN 'creating'
             WHEN status='pending' AND expires_at IS NOT NULL AND expires_at<=NOW()
               THEN 'expired'
             ELSE status

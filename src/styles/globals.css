@@ -2607,3 +2607,36 @@ a {
   .cash-qr-image { padding: 9px; border-radius: 19px; }
   .cash-qr-total span { font-size: 13px; }
 }
+
+
+/*
+ * Physical phone viewport override.
+ * Some Android browsers keep a desktop-sized layout viewport when "Desktop site"
+ * is enabled, even when the device viewport meta tag is present. Use the physical
+ * device width to let the phone canvas fill the handset instead of shrinking the
+ * 430px desktop-preview frame into a narrow centered column.
+ */
+@media screen and (max-device-width: 480px) {
+  .mobile-viewport {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .mobile-viewport .landing-fixed {
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: none;
+    transform: none;
+  }
+
+  .bottom-navigation {
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: none;
+    transform: none;
+  }
+}

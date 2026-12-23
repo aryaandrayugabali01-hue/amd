@@ -39,3 +39,25 @@ test("dashboard balance ticker uses actual wallet API, not generated gains",asyn
   assert.match(ticker,/fetch\("\/api\/payments\/deposit"/);
   assert.doesNotMatch(ticker,/Math\.random|randomDemoProfit|setDemo/i);
 });
+
+test("Google OAuth callback retries do not show an invalid-state error after a session was created",async()=>{
+  const callback=await read("src/app/api/auth/google/callback/route.ts");
+  assert.match(callback,/import \{ createUserSession, getCurrentUser \}/);
+  assert.match(callback,/stateStatus === "not_found_or_replayed"/);
+  assert.match(callback,/const currentUser = await getCurrentUser\(\)/);
+  assert.match(callback,/Google OAuth duplicate callback resolved by active session/);
+  assert.match(callback,/return dashboardRedirect\(request\)/);
+});
+test("Google token exchange logs provider error codes without logging credentials or authorization codes",async()=>{
+  const callback=await read("src/app/api/auth/google/callback/route.ts");
+  assert.match(callback,/providerError,/);
+  assert.match(callback,/providerErrorDescription/);
+  assert.match(callback,/providerError === "invalid_grant"/);
+  assert.match(callback,/providerError === "redirect_uri_mismatch"/);
+  assert.doesNotMatch(callback,/console\.(log|error)\([^;]*(client_secret|code_verifier|id_token)/i);
+});
+test("Google login UI explains authorization-code and redirect configuration failures",async()=>{
+  const form=await read("src/features/auth/AuthForm.tsx");
+  assert.match(form,/google_authorization_code_invalid:/);
+  assert.match(form,/google_redirect_mismatch:/);
+});

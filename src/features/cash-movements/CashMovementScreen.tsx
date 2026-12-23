@@ -56,11 +56,13 @@ export function CashMovementScreen({
 }={}){
   const direction=initialDirection;
   const isDeposit=direction==="deposit";
-  const idempotencyKeyRef=useRef<string|null>(null);
+  const idempotencyKeyRef=useRef<{signature:string;key:string}|null>(null);
 
-  function getIdempotencyKey():string {
-    if(!idempotencyKeyRef.current)idempotencyKeyRef.current=globalThis.crypto.randomUUID();
-    return idempotencyKeyRef.current;
+  function getIdempotencyKey(signature:string):string {
+    if(!idempotencyKeyRef.current||idempotencyKeyRef.current.signature!==signature){
+      idempotencyKeyRef.current={signature,key:globalThis.crypto.randomUUID()};
+    }
+    return idempotencyKeyRef.current.key;
   }
   const [amount,setAmount]=useState("");
   const [destinationBank,setDestinationBank]=useState("");
@@ -163,7 +165,7 @@ export function CashMovementScreen({
           credentials:"same-origin",
           body:JSON.stringify({
             amount,
-            idempotencyKey:getIdempotencyKey()
+            idempotencyKey:getIdempotencyKey(JSON.stringify(["deposit",amount]))
           })
         });
         const payload=await response.json().catch(()=>({}));
@@ -212,7 +214,7 @@ export function CashMovementScreen({
           destinationAccountName,
           destinationAccountNumber,
           referenceNote,
-          idempotencyKey:getIdempotencyKey()
+          idempotencyKey:getIdempotencyKey(JSON.stringify(["withdrawal",amount,destinationBank.trim(),destinationAccountName.trim(),destinationAccountNumber.trim(),referenceNote.trim()]))
         })
       });
       const payload=await response.json().catch(()=>({}));

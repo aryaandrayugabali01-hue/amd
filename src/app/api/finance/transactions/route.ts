@@ -211,7 +211,7 @@ export async function POST(request: Request) {
         previous.title === title &&
         previous.category === category &&
         previous.notes === notes &&
-        new Date(previous.occurredAt).getTime() === occurredAt.getTime();
+        (!occurredAtInput || new Date(previous.occurredAt).getTime() === occurredAt.getTime());
 
       if (!sameTransaction) {
         return jsonError("Kunci permintaan sudah digunakan untuk data transaksi lain.", 409);

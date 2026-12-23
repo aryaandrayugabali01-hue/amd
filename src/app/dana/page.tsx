@@ -1,3 +1,5 @@
-import { CashMovementScreen } from "@/features/cash-movements/CashMovementScreen";
+import { redirect } from "next/navigation";
 
-export default function CashMovementPage(){return <CashMovementScreen/>;}
+export default function LegacyCashMovementPage() {
+  redirect("/deposit");
+}

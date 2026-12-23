@@ -1950,22 +1950,6 @@ a {
   background: #fff;
   transform: translateY(-1px);
 }
-@media (max-width: 360px) {
-  .dashboard-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .dashboard-balance-card {
-    padding: 19px 15px;
-  }
-  .dashboard-action {
-    padding: 9px;
-    gap: 7px;
-  }
-  .dashboard-action strong {
-    font-size: 11px;
-  }
-}
 
 
 /* Professional Deposit and Withdrawal screens */
@@ -2499,30 +2483,9 @@ a {
   line-height: 1.65;
   text-align: center;
 }
-@media (max-width: 360px) {
-  .cash-page-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .cash-form-card { padding: 15px; }
-  .cash-history-row { gap: 7px; padding: 10px 8px; }
-  .cash-status { max-width: 93px; font-size: 6px; }
-}
 
 
 /* Compact auth flow for narrow phone screens. */
-@media (max-width: 360px) {
-  .auth-screen {
-    padding-right: 13px;
-    padding-left: 13px;
-  }
-  .auth-card {
-    padding: 19px 15px;
-  }
-  .auth-card h1 {
-    font-size: 23px;
-  }
-}
 
 
 /* One fixed phone canvas across every route and device width. */
@@ -2602,12 +2565,49 @@ a {
   box-shadow: 0 12px 36px rgb(0 0 0 / 9%);
 }
 
+
+
+
+/* Consolidated adjustments for very narrow handsets. */
 @media (max-width: 360px) {
+  .dashboard-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .dashboard-balance-card {
+    padding: 19px 15px;
+  }
+  .dashboard-action {
+    padding: 9px;
+    gap: 7px;
+  }
+  .dashboard-action strong {
+    font-size: 11px;
+  }
+
+  .cash-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .cash-form-card { padding: 15px; }
+  .cash-history-row { gap: 7px; padding: 10px 8px; }
+  .cash-status { max-width: 93px; font-size: 6px; }
+
+  .auth-screen {
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+  .auth-card {
+    padding: 19px 15px;
+  }
+  .auth-card h1 {
+    font-size: 23px;
+  }
+
   .cash-qr-screen { gap: 22px; }
   .cash-qr-image { padding: 9px; border-radius: 19px; }
   .cash-qr-total span { font-size: 13px; }
 }
-
 
 /*
  * Physical phone viewport override.

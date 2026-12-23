@@ -92,6 +92,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           priority
           className="h-12 w-auto"
         />
+        <span className="assignment-tag">TUGAS UJIAN</span>
       </div>
 
       <section className="auth-card">

@@ -18,7 +18,7 @@ interface PaymentIntentRow extends Record<string,unknown> {
   createdAt:string;
   expiresAt:string|null;
   paidAt:string|null;
-  sandbox:boolean;
+  sandbox:boolean|null;
   total?:string|null;
   qrImage?:string|null;
 }

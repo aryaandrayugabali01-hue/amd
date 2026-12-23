@@ -41,6 +41,7 @@ const withdrawalStatusLabel:Record<string,string>={
   settled:"Transfer selesai"
 };
 const depositStatusLabel:Record<string,string>={
+  creating:"Menunggu pembuatan invoice",
   pending:"Menunggu pembayaran",
   paid:"Pembayaran diterima",
   failed:"Gagal",

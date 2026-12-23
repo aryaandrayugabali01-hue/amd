@@ -118,6 +118,7 @@ Deposit dan penarikan:
 Kontrol pengguna:
 - `GET /api/admin/users`
 - `PATCH /api/admin/users/{userId}`: aktifkan/nonaktifkan akun.
+- `GET /api/admin/audit-logs`: riwayat tindakan Admin terbaru, hanya untuk role Admin.
 - Endpoint admin memerlukan role admin di server. Nonaktifkan akun akan mencabut semua sesi pengguna.
 
 ## Konfigurasi Vercel

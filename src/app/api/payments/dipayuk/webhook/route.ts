@@ -56,12 +56,39 @@ export async function POST(request:Request){
     }
 
     const sql=getDb();
+
+    // Use the environment recorded when the invoice was created as the
+    // authority. Callback payloads must never turn a sandbox invoice into live credit.
+    const intents=await queryRows<{
+      storedSandbox:string|null;
+      providerReference:string|null;
+    }>(sql`
+      SELECT
+        provider_payload->>'sandbox' AS "storedSandbox",
+        provider_reference AS "providerReference"
+      FROM payment_intents
+      WHERE id=${reference}::uuid AND provider='dipayuk'
+      LIMIT 1
+    `);
+    const intent=intents[0];
+    if(!intent)return NextResponse.json({error:"Tagihan tidak ditemukan."},{status:404});
+    if(intent.storedSandbox!=="true"&&intent.storedSandbox!=="false"){
+      return NextResponse.json({error:"Mode tagihan belum tersimpan. Gateway perlu mengirim ulang callback."},{status:409});
+    }
+    const sandbox=intent.storedSandbox==="true";
+    if(intent.providerReference&&intent.providerReference!==invoiceId){
+      return NextResponse.json({error:"Referensi invoice tidak cocok."},{status:409});
+    }
+    if(typeof payload.sandbox==="boolean"&&payload.sandbox!==sandbox){
+      return NextResponse.json({error:"Mode callback tidak sesuai dengan invoice."},{status:409});
+    }
+
     const rows=await queryRows<{result:string}>(sql`
       SELECT process_dipayuk_invoice_paid(
         ${invoiceId},${reference}::uuid,${amount}::bigint,
         ${net}::bigint,${fee}::bigint,
         ${JSON.stringify(payload)}::jsonb,
-        ${payload.sandbox===true}
+        ${sandbox}
       ) AS result
     `);
 

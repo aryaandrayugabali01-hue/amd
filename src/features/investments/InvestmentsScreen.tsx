@@ -41,6 +41,7 @@ export function InvestmentsScreen(){
  const [submitting,setSubmitting]=useState(false);
  const [submitMessage,setSubmitMessage]=useState("");
  const [submitError,setSubmitError]=useState("");
+ const [pendingSubscriptions,setPendingSubscriptions]=useState<Array<{productId:string;amount:string}>>([]);
  const subscriptionRequestKeysRef=useRef<Map<string,string>>(new Map());
 
  useEffect(()=>{
@@ -84,6 +85,17 @@ export function InvestmentsScreen(){
   let requestKey="";
   try{
     const normalizedAmount=BigInt(amount).toString();
+    const alreadyPendingInPortfolio=(portfolio?.holdings??[]).some(holding=>
+      holding.productId===product.id
+      &&holding.investedAmount===normalizedAmount
+      &&["pending_review","awaiting_funding"].includes(holding.status)
+    );
+    const alreadyPendingInSession=pendingSubscriptions.some(item=>
+      item.productId===product.id&&item.amount===normalizedAmount
+    );
+    if(alreadyPendingInPortfolio||alreadyPendingInSession){
+      throw new Error("Pengajuan untuk produk dan nominal ini masih menunggu pemeriksaan atau pendanaan.");
+    }
     requestSignature=JSON.stringify([product.id,normalizedAmount]);
     requestKey=subscriptionRequestKeysRef.current.get(requestSignature)??"";
     if(!requestKey){
@@ -104,6 +116,7 @@ export function InvestmentsScreen(){
       throw new Error(payload.error??"Permintaan investasi gagal.");
     }
     subscriptionRequestKeysRef.current.delete(requestSignature);
+    setPendingSubscriptions(previous=>[...previous,{productId:product.id,amount:normalizedAmount}]);
     setSubmitMessage("Permintaan tercatat dan menunggu pemeriksaan. Dana belum dipindahkan.");
     setActiveProductId("");
   }catch(err){setSubmitError(err instanceof Error?err.message:"Terjadi kesalahan.");}

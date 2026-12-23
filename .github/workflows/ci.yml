@@ -149,6 +149,10 @@ jobs:
           grep -q 'idempotencyKeysRef.current.delete(withdrawalSignature)' src/features/cash-movements/CashMovementScreen.tsx
           grep -q 'subscriptionRequestKeysRef=useRef<Map<string,string>>(new Map())' src/features/investments/InvestmentsScreen.tsx
           grep -q 'subscriptionRequestKeysRef.current.get(requestSignature)' src/features/investments/InvestmentsScreen.tsx
+          grep -q 'alreadyPendingInPortfolio' src/features/investments/InvestmentsScreen.tsx
+          grep -q 'alreadyPendingInSession' src/features/investments/InvestmentsScreen.tsx
+          grep -q 'duplicateWithdrawal=requests.find' src/features/cash-movements/CashMovementScreen.tsx
+          grep -q 'sandbox:boolean|null' src/app/api/payments/deposit/route.ts
           grep -q 'idempotencyKey:requestKey' src/features/investments/InvestmentsScreen.tsx
           grep -q 'SUBSCRIPTION_IDEMPOTENCY_CONFLICT' src/services/server/investmentService.ts
           grep -Fq "CASE WHEN p.status='paid' THEN 'income'::text ELSE 'neutral'::text END AS direction" src/app/api/finance/transactions/route.ts

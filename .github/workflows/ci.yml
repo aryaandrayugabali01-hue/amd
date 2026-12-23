@@ -152,6 +152,7 @@ jobs:
           grep -q 'const amount=BigInt(amountInput).toString()' src/app/api/payments/deposit/route.ts
           grep -q 'const amount=BigInt(amountInput).toString()' src/app/api/investments/subscriptions/route.ts
           grep -q 'const amountText = amount.toString()' src/app/api/finance/transactions/route.ts
+          grep -q '(!occurredAtInput || new Date(previous.occurredAt)' src/app/api/finance/transactions/route.ts
           test ! -f src/lib/server/ledger.ts
 
           ! grep -q 'idempotencyKey:globalThis.crypto.randomUUID()' src/features/cash-movements/CashMovementScreen.tsx

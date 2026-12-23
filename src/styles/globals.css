@@ -1433,13 +1433,6 @@ a {
   flex: 0 0 19px;
 }
 
-.google-auth-inline {
-  margin-top: 8px;
-  color: var(--amd-neon-cyan);
-  font-size: 10px;
-  font-weight: 800;
-}
-
 .auth-divider {
   display: flex;
   align-items: center;

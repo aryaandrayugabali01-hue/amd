@@ -134,8 +134,8 @@ jobs:
           done
 
           grep -q 'getIdempotencyKey(signature:string)' src/features/cash-movements/CashMovementScreen.tsx
-          grep -Fq 'JSON.stringify(["deposit",amount])' src/features/cash-movements/CashMovementScreen.tsx
-          grep -Fq 'JSON.stringify(["withdrawal",amount' src/features/cash-movements/CashMovementScreen.tsx
+          grep -Fq 'JSON.stringify(["deposit",normalizedAmount])' src/features/cash-movements/CashMovementScreen.tsx
+          grep -Fq 'JSON.stringify(["withdrawal",normalizedAmount' src/features/cash-movements/CashMovementScreen.tsx
           grep -q 'idempotencyKey:requestKey.key' src/features/investments/InvestmentsScreen.tsx
           grep -q 'SUBSCRIPTION_IDEMPOTENCY_CONFLICT' src/services/server/investmentService.ts
           grep -Fq "CASE WHEN p.status='paid' THEN 'income'::text ELSE 'neutral'::text END AS direction" src/app/api/finance/transactions/route.ts

@@ -19,6 +19,7 @@ interface FinanceTransaction {
 }
 
 const transactionStatusLabel: Record<string, string> = {
+  creating: "Menunggu pembuatan invoice",
   pending: "Menunggu pembayaran",
   paid: "Pembayaran diterima",
   failed: "Pembayaran gagal",

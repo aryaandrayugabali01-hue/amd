@@ -834,11 +834,6 @@ a {
   line-height: 1.65;
 }
 
-@media (min-width: 700px) {
-  .app-shell {
-    box-shadow: 0 0 70px rgb(0 0 0 / 38%);
-  }
-}
 
 @media (max-width: 350px) {
   .app-shell {

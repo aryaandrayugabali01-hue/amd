@@ -1,37 +1,11 @@
 import { randomBytes, createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDb, queryRows } from "@/lib/server/db";
+import { clearLegacyOAuthCookies, preventOAuthCaching } from "@/lib/server/google-oauth-response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-
-const legacyCookieNames = [
-  "amd_google_state",
-  "amd_google_nonce",
-  "amd_google_verifier",
-];
-
-function clearLegacyOAuthCookies(response: NextResponse) {
-  for (const name of legacyCookieNames) {
-    response.cookies.set(name, "", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/api/auth/google",
-      expires: new Date(0),
-      maxAge: 0,
-    });
-  }
-  return response;
-}
-
-function preventOAuthCaching(response: NextResponse): NextResponse {
-  response.headers.set("Cache-Control", "no-store, max-age=0");
-  response.headers.set("Pragma", "no-cache");
-  response.headers.set("Expires", "0");
-  return response;
-}
 
 export async function GET(request: Request) {
   const clientId = process.env.GOOGLE_CLIENT_ID;

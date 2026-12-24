@@ -3,6 +3,7 @@
 import { useCallback,useEffect,useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { formatDate,formatIDR } from "@/lib/format";
+import { InvestmentCatalogueAdminPanel } from "./InvestmentCatalogueAdminPanel";
 
 interface Withdrawal {
  id:string;userId:string;displayName:string;email:string;amount:string;status:string;
@@ -27,7 +28,7 @@ export function AdminConsoleScreen(){
  const [notice,setNotice]=useState("");
  const [busyId,setBusyId]=useState("");
  const [payoutRefs,setPayoutRefs]=useState<Record<string,string>>({});
- const [activeTab,setActiveTab]=useState<"withdrawals"|"users">("withdrawals");
+ const [activeTab,setActiveTab]=useState<"withdrawals"|"users"|"products">("withdrawals");
 
  const load=useCallback(async()=>{
   setLoading(true);setError("");setForbidden(false);
@@ -85,7 +86,7 @@ export function AdminConsoleScreen(){
   <section className="page-heading-block">
    <p className="eyebrow">AMD QUANTUM / OPERATIONS</p>
    <h1>Panel <span>admin</span></h1>
-   <p>Hanya penarikan dan kontrol akun pengguna.</p>
+   <p>Kelola valuasi resmi, penerbitan produk, penarikan, dan akun pengguna.</p>
   </section>
   {forbidden?<div className="activity-card empty-activity large-empty"><strong>Akses admin diperlukan</strong><p>Akun ini tidak memiliki role admin. Panel ini hanya dapat dibuka oleh email yang diizinkan di konfigurasi server.</p></div>:<>
    <div className="admin-summary-grid">
@@ -96,6 +97,7 @@ export function AdminConsoleScreen(){
    <div className="direction-switch admin-tabs">
     <button className={activeTab==="withdrawals"?"direction-option selected income-selected":"direction-option"} onClick={()=>setActiveTab("withdrawals")}>Penarikan</button>
     <button className={activeTab==="users"?"direction-option selected income-selected":"direction-option"} onClick={()=>setActiveTab("users")}>Pengguna</button>
+    <button className={activeTab==="products"?"direction-option selected income-selected":"direction-option"} onClick={()=>setActiveTab("products")}>Produk</button>
    </div>
    {error&&<p className="form-error" role="alert">{error}</p>}
    {notice&&<p className="form-success" role="status">{notice}</p>}
@@ -130,8 +132,15 @@ export function AdminConsoleScreen(){
       <div className="admin-user-details"><strong>{user.displayName}</strong><span>{user.email}</span><span>Terdaftar {formatDate(user.createdAt)}</span></div>
       <div className="admin-user-actions"><span className={user.isActive?"user-active-label":"user-disabled-label"}>{user.isActive?"Aktif":"Nonaktif"}</span><button className={user.isActive?"admin-danger-button":"admin-small-button"} disabled={busyId===user.id} onClick={()=>void toggleUser(user)}>{user.isActive?"Nonaktifkan":"Aktifkan"}</button></div>
     </div>)}</div>}
-   </section>}
+   </section>:activeTab==="users"?<section className="content-section">
+    <div className="section-heading"><div><p className="eyebrow">USER MANAGEMENT</p><h2>Kontrol pengguna</h2></div><button className="text-button" onClick={()=>void load()}>Muat ulang</button></div>
+    {users.length===0?<div className="activity-card empty-activity"><strong>Belum ada akun pengguna</strong><p>Pengguna terdaftar akan ditampilkan di sini.</p></div>
+    :<div className="activity-card">{users.map(user=><div className="admin-user-row" key={user.id}>
+      <div className="admin-user-details"><strong>{user.displayName}</strong><span>{user.email}</span><span>Terdaftar {formatDate(user.createdAt)}</span></div>
+      <div className="admin-user-actions"><span className={user.isActive?"user-active-label":"user-disabled-label"}>{user.isActive?"Aktif":"Nonaktif"}</span><button className={user.isActive?"admin-danger-button":"admin-small-button"} disabled={busyId===user.id} onClick={()=>void toggleUser(user)}>{user.isActive?"Nonaktifkan":"Aktifkan"}</button></div>
+    </div>)}</div>}
+   </section>:<InvestmentCatalogueAdminPanel />}
   </>}
-  <p className="bottom-disclaimer">Admin tidak mengelola produk, valuasi, subscription, atau deposit. Semua perubahan akun dan tindakan penarikan dicatat di audit log.</p>
+  <p className="bottom-disclaimer">Admin menerbitkan valuasi resmi dan mengelola produk, penarikan, serta akun pengguna. Seluruh publikasi valuasi, perubahan akun, dan tindakan penarikan dicatat di audit log.</p>
  </AppShell>;
 }

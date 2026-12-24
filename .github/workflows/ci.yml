@@ -83,8 +83,11 @@ jobs:
               exit 1
             fi
           done
-          grep -q 'className="mobile-viewport"' src/pages/_app.tsx
-          grep -q 'className="mobile-viewport"' src/app/layout.tsx
+          grep -q 'MobileViewport' src/pages/_app.tsx
+          grep -q 'MobileViewport' src/app/layout.tsx
+          grep -q 'layoutWidth / canvasWidth' src/components/layout/MobileViewport.tsx
+          grep -q 'viewport.style.zoom' src/components/layout/MobileViewport.tsx
+          grep -q 'desktop-site-corrected' src/components/layout/MobileViewport.tsx
           grep -q 'max-width: 430px' src/styles/globals.css
           grep -q 'width: min(100vw, 430px)' src/styles/globals.css
           if grep -Eq '@media[^\{]*min-width' src/styles/globals.css; then
@@ -156,9 +159,15 @@ jobs:
           grep -q 'session_required' src/app/dashboard/page.tsx
           grep -q '/api/auth/me' src/features/auth/AuthForm.tsx
           grep -q 'width: "device-width"' src/app/layout.tsx
-          grep -q '@media screen and (max-device-width: 480px)' src/styles/globals.css
-          grep -q 'max-width: none;' src/styles/globals.css
-          grep -q 'width: 100%;' src/styles/globals.css
+          grep -q 'screen and (max-device-width: 480px)' src/styles/globals.css
+          grep -q 'grid-template-columns: minmax(0, 1fr);' src/styles/globals.css
+          grep -q 'portfolio-summary-card' src/styles/globals.css
+          grep -q 'dashboard-action strong' src/styles/globals.css
+          if sed -n '/^\.mobile-viewport {/,/^}/p' src/styles/globals.css | grep -q 'width: 100%;'; then
+            echo "Mobile viewport root must retain a device-sized width"
+            exit 1
+          fi
+          grep -q 'min-height: var(--amd-mobile-viewport-height' src/styles/globals.css
 
           for path in /api/auth/me /api/finance/summary /api/finance/transactions /api/investments/profile /api/investments/portfolio /api/cash-movements /api/payments/deposit; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")

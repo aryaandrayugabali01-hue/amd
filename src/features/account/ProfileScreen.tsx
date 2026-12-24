@@ -66,17 +66,37 @@ export function ProfileScreen() {
 
       {loading ? <div className="loading-panel"><span className="loading-spinner" />Memuat akun...</div> : user ? (
         <>
-          <section className="profile-card">
-            <div className="profile-avatar">{user.displayName.slice(0, 1).toUpperCase()}</div>
-            <div><strong>{user.displayName}</strong><span>{user.email}</span></div>
-            <span className="profile-status">AKTIF</span>
+          <section className="profile-membership-panel">
+            <div className="profile-membership-glow"/>
+            <div className="profile-membership-top">
+              <span>AMD QUANTUM · MEMBER IDENTITY</span>
+              <span className="profile-status">● ACCOUNT ACTIVE</span>
+            </div>
+            <div className="profile-membership-main">
+              <div className="profile-avatar">{user.displayName.slice(0, 1).toUpperCase()}</div>
+              <div className="profile-membership-name">
+                <strong>{user.displayName}</strong>
+                <span>{user.email}</span>
+              </div>
+            </div>
+            <div className="profile-membership-footer">
+              <span className="profile-member-tier">{user.role === "admin" ? "ADMIN ACCOUNT" : "QUANTUM MEMBER"}</span>
+              <span className="profile-member-footnote">Identity status follows verified sign-in data</span>
+            </div>
           </section>
-          <section className="settings-list">
-            <div className="settings-row"><div className="settings-row-icon">◎</div><div><strong>Status akun</strong><span>Akun terdaftar</span></div><span className="settings-value">Aktif</span></div>
-            <div className="settings-row"><div className="settings-row-icon">◈</div><div><strong>Nama aplikasi</strong><span>{BRAND.name}</span></div></div>
-            <div className="settings-row"><div className="settings-row-icon">⌘</div><div><strong>Penyimpanan</strong><span>PostgreSQL pribadi per akun</span></div></div>
-            <div className="settings-row"><div className="settings-row-icon">▣</div><div><strong>Keamanan sesi</strong><span>Cookie HttpOnly, SameSite Lax</span></div></div>
-            {user.role === "admin" && <Link href="/admin" className="settings-row admin-profile-link"><div className="settings-row-icon">⚙</div><div><strong>Panel admin</strong><span>Kelola penarikan dan akun pengguna</span></div><span className="settings-value">Buka →</span></Link>}
+          <section className="profile-settings-panel">
+            <div className="profile-settings-heading">
+              <p className="eyebrow">ACCOUNT CONTROL</p>
+              <h2>Security & Settings</h2>
+              <span>Kelola akses dan informasi akun Anda.</span>
+            </div>
+            <div className="settings-list">
+              <div className="settings-row"><div className="settings-row-icon">◎</div><div><strong>Status akun</strong><span>Akun terdaftar dan dapat digunakan</span></div><span className="settings-value">Aktif</span></div>
+              <div className="settings-row"><div className="settings-row-icon">◈</div><div><strong>Nama aplikasi</strong><span>{BRAND.name}</span></div></div>
+              <div className="settings-row"><div className="settings-row-icon">⌘</div><div><strong>Penyimpanan data</strong><span>PostgreSQL · per akun</span></div></div>
+              <div className="settings-row"><div className="settings-row-icon">▣</div><div><strong>Keamanan sesi</strong><span>Cookie HttpOnly · SameSite Lax</span></div><span className="settings-value">Aktif</span></div>
+              {user.role === "admin" && <Link href="/admin" className="settings-row admin-profile-link"><div className="settings-row-icon">⚙</div><div><strong>Panel admin</strong><span>Kelola penarikan dan akun pengguna</span></div><span className="settings-value">Buka →</span></Link>}
+            </div>
           </section>
           {error && <p className="form-error">{error}</p>}
           <button className="logout-button" onClick={handleLogout} disabled={busy}>{busy ? "Keluar..." : "Keluar dari akun"}</button>

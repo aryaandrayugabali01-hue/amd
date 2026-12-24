@@ -126,7 +126,7 @@ export async function POST(request:Request){
     if(!body)return jsonError("Format permintaan tidak valid.",400);
 
     const amount=parseInteger(body.amount);
-    const idempotencyKey=typeof body.idempotencyKey==="string"?body.idempotencyKey:randomUUID();
+    const idempotencyKey=typeof body.idempotencyKey==="string"?body.idempotencyKey:"";
     if(!/^\d{1,13}$/.test(amount)||BigInt(amount)<=0n||BigInt(amount)>1000000000000n){
       return jsonError("Nominal deposit tidak valid.",400);
     }

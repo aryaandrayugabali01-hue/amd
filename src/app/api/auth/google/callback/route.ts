@@ -3,16 +3,11 @@ import { NextResponse } from "next/server";
 import { getDb, queryRows } from "@/lib/server/db";
 import { createUserSession, getCurrentUser } from "@/lib/server/session";
 import { findOrCreateGoogleUser, verifyGoogleIdToken } from "@/lib/server/google-oauth";
+import { clearLegacyOAuthCookies, preventOAuthCaching } from "@/lib/server/google-oauth-response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-
-const legacyCookieNames = [
-  "amd_google_state",
-  "amd_google_nonce",
-  "amd_google_verifier",
-];
 
 type GoogleTokenPayload = {
   id_token?: string;
@@ -32,27 +27,6 @@ type OAuthStateRow = {
   failureCode: string | null;
   expired: boolean;
 };
-
-function clearLegacyOAuthCookies(response: NextResponse) {
-  for (const name of legacyCookieNames) {
-    response.cookies.set(name, "", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/api/auth/google",
-      expires: new Date(0),
-      maxAge: 0,
-    });
-  }
-  return response;
-}
-
-function preventOAuthCaching(response: NextResponse): NextResponse {
-  response.headers.set("Cache-Control", "no-store, max-age=0");
-  response.headers.set("Pragma", "no-cache");
-  response.headers.set("Expires", "0");
-  return response;
-}
 
 function failure(request: Request, code: string) {
   const response = clearLegacyOAuthCookies(
@@ -221,18 +195,25 @@ export async function GET(request: Request) {
   if (oauthError) {
     if (state) {
       const stateHash = createHash("sha256").update(state).digest("hex");
-      const sql = getDb();
-      await sql`
-        UPDATE google_oauth_transactions
-        SET status = 'failed',
-            failure_code = 'google_cancelled',
-            processing_started_at = NULL,
-            nonce = '',
-            code_verifier = '',
-            redirect_uri = ''
-        WHERE state_hash = ${stateHash}
-          AND status = 'pending'
-      `;
+      try {
+        const sql = getDb();
+        await sql`
+          UPDATE google_oauth_transactions
+          SET status = 'failed',
+              failure_code = 'google_cancelled',
+              processing_started_at = NULL,
+              nonce = '',
+              code_verifier = '',
+              redirect_uri = ''
+          WHERE state_hash = ${stateHash}
+            AND status = 'pending'
+        `;
+      } catch (error) {
+        console.error("Google OAuth cancellation state could not be saved", {
+          stateHashPrefix: stateHash.slice(0, 12),
+          error: error instanceof Error ? error.message : "unknown",
+        });
+      }
     }
     return failure(request, "google_cancelled");
   }

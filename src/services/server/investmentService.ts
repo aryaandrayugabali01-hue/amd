@@ -91,7 +91,7 @@ export async function getAvailableProducts(): Promise<ProductRow[]> {
       latest.nav_per_unit::text AS "latestNav",
       latest.valuation_date::text AS "latestValuationDate"
     FROM investment_products p
-    LEFT JOIN LATERAL (
+    JOIN LATERAL (
       SELECT nav_per_unit,valuation_date
       FROM investment_valuations
       WHERE product_id = p.id AND status = 'published' AND approved_by IS NOT NULL
@@ -113,13 +113,44 @@ export async function createSubscriptionRequest(input: {
 }) {
   if (input.productRiskAcknowledged !== true) throw new Error("PRODUCT_RISK_ACK_REQUIRED");
   const sql = getDb();
-  const products = await queryRows<{ id: string; minimumAmount: string }>(sql`
-    SELECT id,minimum_amount::text AS "minimumAmount"
-    FROM investment_products
-    WHERE id = ${input.productId}
-      AND status = 'open'
-      AND (opens_at IS NULL OR opens_at <= NOW())
-      AND (closes_at IS NULL OR closes_at > NOW())
+
+  const prior = await queryRows<{
+    id: string;
+    status: string;
+    productId: string;
+    requestedAmount: string;
+  }>(sql`
+    SELECT id,status,product_id AS "productId",
+      requested_amount::text AS "requestedAmount"
+    FROM investment_subscriptions
+    WHERE user_id = ${input.userId}
+      AND idempotency_key = ${input.idempotencyKey}
+    LIMIT 1
+  `);
+  if (prior[0]) {
+    if (
+      prior[0].productId !== input.productId ||
+      BigInt(prior[0].requestedAmount) !== BigInt(input.amount)
+    ) {
+      throw new Error("IDEMPOTENCY_CONFLICT");
+    }
+    return { id: prior[0].id, status: prior[0].status, duplicate: true };
+  }
+  const products = await queryRows<{ id: string; minimumAmount: string; riskLevel: string }>(sql`
+    SELECT p.id,p.minimum_amount::text AS "minimumAmount",
+      p.risk_level AS "riskLevel"
+    FROM investment_products p
+    WHERE p.id = ${input.productId}
+      AND p.status = 'open'
+      AND (p.opens_at IS NULL OR p.opens_at <= NOW())
+      AND (p.closes_at IS NULL OR p.closes_at > NOW())
+      AND EXISTS (
+        SELECT 1
+        FROM investment_valuations v
+        WHERE v.product_id = p.id
+          AND v.status = 'published'
+          AND v.approved_by IS NOT NULL
+      )
     LIMIT 1
   `);
   const product = products[0];
@@ -137,12 +168,11 @@ export async function createSubscriptionRequest(input: {
   if (!profiles[0]) throw new Error("RISK_PROFILE_REQUIRED");
 
   const riskOrder: Record<string, number> = { conservative: 1, moderate: 2, aggressive: 3 };
-  const productRiskRows = await queryRows<{ riskLevel: string }>(sql`
-    SELECT risk_level AS "riskLevel" FROM investment_products WHERE id = ${input.productId} LIMIT 1
-  `);
-  const productRisk = productRiskRows[0]?.riskLevel;
+  const productRisk = product.riskLevel;
   const productRiskOrder: Record<string, number> = { low: 1, moderate: 2, high: 3 };
-  if (!productRisk || productRiskOrder[productRisk] > riskOrder[profiles[0].riskTolerance]) {
+  const productRiskRank = productRiskOrder[productRisk];
+  const investorRiskRank = riskOrder[profiles[0].riskTolerance];
+  if (!productRiskRank || !investorRiskRank || productRiskRank > investorRiskRank) {
     throw new Error("RISK_MISMATCH");
   }
 
@@ -159,15 +189,28 @@ export async function createSubscriptionRequest(input: {
     ON CONFLICT (user_id,idempotency_key) DO NOTHING
     RETURNING id,status
   `);
-  if (rows[0]) return rows[0];
+  if (rows[0]) return { ...rows[0], duplicate: false };
 
-  const existing = await queryRows<{ id: string; status: string }>(sql`
-    SELECT id,status FROM investment_subscriptions
+  const existing = await queryRows<{
+    id: string;
+    status: string;
+    productId: string;
+    requestedAmount: string;
+  }>(sql`
+    SELECT id,status,product_id AS "productId",
+      requested_amount::text AS "requestedAmount"
+    FROM investment_subscriptions
     WHERE user_id = ${input.userId} AND idempotency_key = ${input.idempotencyKey}
     LIMIT 1
   `);
   if (!existing[0]) throw new Error("SUBSCRIPTION_CREATE_FAILED");
-  return { ...existing[0], duplicate: true };
+  if (
+    existing[0].productId !== input.productId ||
+    BigInt(existing[0].requestedAmount) !== BigInt(input.amount)
+  ) {
+    throw new Error("IDEMPOTENCY_CONFLICT");
+  }
+  return { id: existing[0].id, status: existing[0].status, duplicate: true };
 }
 
 interface HoldingRow extends Record<string, unknown> {
@@ -226,26 +269,3 @@ export async function getInvestorPortfolio(userId: string) {
   };
 }
 
-
-/**
- * Pre-launch catalogue entries are intentionally separate from available products.
- * They are visible to members for discovery, but status='draft' prevents subscriptions.
- */
-export async function getUpcomingProducts(): Promise<ProductRow[]> {
-  const sql = getDb();
-  return queryRows<ProductRow>(sql`
-    SELECT
-      p.id,p.code,p.name,p.description,p.asset_class AS "assetClass",
-      p.minimum_amount::text AS "minimumAmount",
-      p.target_amount::text AS "targetAmount",
-      p.risk_level AS "riskLevel",p.term_days AS "termDays",
-      p.risk_disclosure AS "riskDisclosure",
-      p.opens_at AS "opensAt",p.closes_at AS "closesAt",
-      NULL::text AS "latestNav",
-      NULL::date AS "latestValuationDate"
-    FROM investment_products p
-    WHERE p.status='draft'
-      AND p.code IN ('AQ-LIQUID-01','AQ-FIXED-02','AQ-MULTI-03')
-    ORDER BY p.code ASC
-  `);
-}

@@ -1,20 +1,9 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { formatIDR } from "@/lib/format";
 
 const riskLabels = { low: "Rendah", moderate: "Sedang", high: "Tinggi" };
-
-function formatIDR(value) {
-  try {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(BigInt(value));
-  } catch {
-    return "Belum tersedia";
-  }
-}
 
 export default function LandingPage() {
   const [products, setProducts] = useState([]);

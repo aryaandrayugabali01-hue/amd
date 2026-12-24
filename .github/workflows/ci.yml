@@ -136,7 +136,7 @@ jobs:
             exit 1
           fi
 
-          for path in / /masuk /daftar /deposit /withdraw /aktivitas /profil /demo /profil-risiko /dana; do
+          for path in / /masuk /daftar /deposit /withdraw /aktivitas /profil /profil-risiko; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
             if [ "$status" != "200" ]; then
               echo "Expected HTTP 200 for $path, received $status"
@@ -145,9 +145,36 @@ jobs:
             fi
           done
 
+          # Removed demo balance and example API must remain unavailable.
+          for path in /demo /api/investments/demo; do
+            status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
+            if [ "$status" != "404" ]; then
+              echo "Expected HTTP 404 for removed demo route $path, received $status"
+              cat /tmp/amd-quantum-next.log
+              exit 1
+            fi
+          done
+
+          # Removed demo state and unused Redux code must not return.
+          test ! -e src/store
+          test ! -e src/features/demo
+          test ! -e src/features/dashboard/DashboardScreen.tsx
+          ! grep -R -nE 'demoBalanceSlice|startDemoBalanceService|getUpcomingProducts|formatDemoTime' src
+
+          grep -q 'JOIN LATERAL' src/services/server/investmentService.ts
+          grep -q 'approved_by IS NOT NULL' src/services/server/investmentService.ts
+          grep -q 'getOrCreateIdempotencyKey' src/features/cash-movements/CashMovementScreen.tsx
+          grep -q 'getOrCreateIdempotencyKey' src/features/investments/InvestmentsScreen.tsx
+          grep -q 'IDEMPOTENCY_CONFLICT' src/services/server/investmentService.ts
+          test "$(grep -R -l 'function clearLegacyOAuthCookies' src/lib/server/google-oauth-response.ts src/app/api/auth/google/route.ts src/app/api/auth/google/callback/route.ts | wc -l)" -eq 1
+          test "$(grep -R -l 'function preventOAuthCaching' src/lib/server/google-oauth-response.ts src/app/api/auth/google/route.ts src/app/api/auth/google/callback/route.ts | wc -l)" -eq 1
+
+          grep -q 'IDEMPOTENCY_CONFLICT' src/app/api/investments/subscriptions/route.ts
+          grep -q 'formatIDR' src/pages/index.jsx
+
           # Legacy /login is a redirect to the single canonical App Router auth page.
           # The member dashboard is session-gated and must redirect unauthenticated requests.
-          for path in /login /dashboard; do
+          for path in /login /dashboard /dana; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
             if [ "$status" != "307" ]; then
               echo "Expected HTTP 307 for protected/legacy route $path, received $status"

@@ -54,7 +54,7 @@ export default function LandingPage() {
           Investment marketplace · AMD Quantum
         </span>
         <p className="mb-3 text-[10px] font-extrabold uppercase tracking-[0.35em] text-quantum-neon">AMD QUANTUM · FINANCIAL INTELLIGENCE</p>
-        <h1 className="max-w-5xl text-5xl font-black leading-[0.98] tracking-[-0.07em] sm:text-6xl">
+        <h1 className="max-w-5xl text-5xl font-black leading-[0.98] tracking-[-0.07em] ">
           Quantum
           <span className="mt-2 block bg-gradient-to-r from-quantum-neon via-cyan-300 to-blue-400 bg-clip-text text-transparent">Wealth.</span>
         </h1>

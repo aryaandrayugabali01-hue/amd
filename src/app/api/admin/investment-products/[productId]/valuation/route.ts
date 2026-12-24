@@ -57,7 +57,26 @@ export async function POST(
     if (sourceReference.length > 255) return jsonError("Referensi sumber maksimal 255 karakter.", 400);
 
     const sql = getDb();
-    const rows = await queryRows<{ valuationId: string }>(sql`
+    const eligibility = await queryRows<{ status: string; dateExists: boolean }>(sql`
+      SELECT p.status,
+        EXISTS (
+          SELECT 1 FROM investment_valuations v
+          WHERE v.product_id = p.id AND v.valuation_date = ${valuationDate}::date
+        ) AS "dateExists"
+      FROM investment_products p
+      WHERE p.id = ${productId}::uuid
+        AND p.code IN ('QUANTUM_BASIC', 'QUANTUM_PRO', 'QUANTUM_VIP')
+      LIMIT 1
+    `);
+    if (!eligibility[0]) return jsonError("Produk tidak ditemukan dalam katalog yang disetujui.", 404);
+    if (!["draft", "open"].includes(eligibility[0].status)) {
+      return jsonError("Status produk saat ini tidak mengizinkan penerbitan valuasi.", 409);
+    }
+    if (eligibility[0].dateExists) {
+      return jsonError("Tanggal valuasi ini sudah tercatat. Gunakan tanggal valuasi yang berbeda.", 409);
+    }
+
+    const rows = await queryRows<{ valuationId: string | null }>(sql`
       SELECT publish_investment_valuation(
         ${productId}::uuid,
         ${admin.id}::uuid,
@@ -68,7 +87,9 @@ export async function POST(
         ${sourceReference || null}
       )::text AS "valuationId"
     `);
-    if (!rows[0]?.valuationId) throw new Error("VALUATION_PUBLISH_FAILED");
+    if (!rows[0]?.valuationId) {
+      return jsonError("Valuasi gagal diterbitkan karena status produk berubah. Muat ulang katalog Admin.", 409);
+    }
 
     return NextResponse.json({
       valuationId: rows[0].valuationId,

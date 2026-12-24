@@ -206,7 +206,7 @@ export async function createSubscriptionRequest(input: {
   if (!existing[0]) throw new Error("SUBSCRIPTION_CREATE_FAILED");
   if (
     existing[0].productId !== input.productId ||
-    existing[0].requestedAmount !== input.amount
+    BigInt(existing[0].requestedAmount) !== BigInt(input.amount)
   ) {
     throw new Error("IDEMPOTENCY_CONFLICT");
   }

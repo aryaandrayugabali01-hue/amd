@@ -79,16 +79,23 @@ export function CashMovementScreen({
     setError("");
     try{
       const [withdrawalResponse,depositResponse]=await Promise.all([
-        fetch("/api/cash-movements",{cache:"no-store"}),
+        isDeposit
+          ? Promise.resolve(null)
+          : fetch("/api/cash-movements",{cache:"no-store"}),
         fetch("/api/payments/deposit",{cache:"no-store"})
       ]);
-      if(withdrawalResponse.status===401||depositResponse.status===401){
+      if(
+        depositResponse.status===401 ||
+        withdrawalResponse?.status===401
+      ){
         setGuest(true);
         return;
       }
-      if(!withdrawalResponse.ok)throw new Error("Riwayat penarikan tidak dapat dimuat.");
-      const withdrawalPayload=await withdrawalResponse.json();
-      setRequests((withdrawalPayload.requests??[]) as WithdrawalRequest[]);
+      if(withdrawalResponse){
+        if(!withdrawalResponse.ok)throw new Error("Riwayat penarikan tidak dapat dimuat.");
+        const withdrawalPayload=await withdrawalResponse.json();
+        setRequests((withdrawalPayload.requests??[]) as WithdrawalRequest[]);
+      }
 
       if(depositResponse.ok){
         const depositPayload=await depositResponse.json();
@@ -162,18 +169,7 @@ export function CashMovementScreen({
         referenceNote.trim()
       ]);
 
-      if(!isDeposit){
-        const duplicateWithdrawal=requests.find(item=>
-          ["pending_review","approved"].includes(item.status)
-          &&item.amount===normalizedAmount
-          &&(item.destinationBank??"").trim().toLowerCase()===destinationBank.trim().toLowerCase()
-          &&(item.destinationAccountName??"").trim().toLowerCase()===destinationAccountName.trim().toLowerCase()
-          &&(item.destinationAccountNumber??"").trim()===destinationAccountNumber.trim()
-        );
-        if(duplicateWithdrawal){
-          throw new Error("Permintaan penarikan dengan nominal dan rekening yang sama masih menunggu proses.");
-        }
-      }
+
 
       if(isDeposit){
         if(!gatewayReady)throw new Error("Gateway Dipayuk belum dikonfigurasi.");

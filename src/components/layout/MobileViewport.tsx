@@ -3,9 +3,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Keeps narrow handsets in a phone-sized canvas, including Android
- * desktop-site mode, while allowing tablet and desktop layouts to use
- * the available viewport width.
+ * Keeps the application inside one fixed phone-sized canvas on every
+ * device, including desktop browsers and Android desktop-site mode.
  */
 export function MobileViewport({ children }: { children: ReactNode }) {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -26,7 +25,7 @@ export function MobileViewport({ children }: { children: ReactNode }) {
       const screenWidth = Math.max(1, window.screen.width || layoutWidth);
       const screenHeight = Math.max(1, window.screen.height || layoutHeight);
       const isHandset = Math.min(screenWidth, screenHeight) <= 600;
-      const canvasWidth = isHandset ? Math.min(screenWidth, 430) : Math.min(layoutWidth, 1280);
+      const canvasWidth = isHandset ? Math.min(screenWidth, 430) : 430;
       const needsDesktopSiteCorrection =
         isHandset && layoutWidth > canvasWidth * 1.2;
       const scale = needsDesktopSiteCorrection

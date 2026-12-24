@@ -8,7 +8,7 @@ export function formatIDR(value: number | string | bigint): string {
       amount = BigInt(value);
     } else {
       const normalized = value.trim();
-      if (!/^-?\\d+$/.test(normalized)) return "Belum tersedia";
+      if (!/^-?\d+$/.test(normalized)) return "Belum tersedia";
       amount = BigInt(normalized);
     }
 

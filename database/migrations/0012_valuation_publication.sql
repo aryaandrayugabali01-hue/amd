@@ -84,3 +84,6 @@ AS $function$
   )
   SELECT id FROM new_valuation
 $function$;
+REVOKE ALL ON FUNCTION publish_investment_valuation(
+  UUID, UUID, DATE, NUMERIC, BIGINT, VARCHAR, VARCHAR
+) FROM PUBLIC;

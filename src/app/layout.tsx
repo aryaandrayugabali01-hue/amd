@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { MobileViewport } from "@/components/layout/MobileViewport";
 import "../styles/theme.css";
 import "../styles/globals.css";
+import "../styles/responsive.css";
 
 export const metadata: Metadata = {
   title: "AMD Quantum",

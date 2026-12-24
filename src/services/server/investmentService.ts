@@ -113,6 +113,29 @@ export async function createSubscriptionRequest(input: {
 }) {
   if (input.productRiskAcknowledged !== true) throw new Error("PRODUCT_RISK_ACK_REQUIRED");
   const sql = getDb();
+
+  const prior = await queryRows<{
+    id: string;
+    status: string;
+    productId: string;
+    requestedAmount: string;
+  }>(sql`
+    SELECT id,status,product_id AS "productId",
+      requested_amount::text AS "requestedAmount"
+    FROM investment_subscriptions
+    WHERE user_id = ${input.userId}
+      AND idempotency_key = ${input.idempotencyKey}
+    LIMIT 1
+  `);
+  if (prior[0]) {
+    if (
+      prior[0].productId !== input.productId ||
+      BigInt(prior[0].requestedAmount) !== BigInt(input.amount)
+    ) {
+      throw new Error("IDEMPOTENCY_CONFLICT");
+    }
+    return { id: prior[0].id, status: prior[0].status, duplicate: true };
+  }
   const products = await queryRows<{ id: string; minimumAmount: string; riskLevel: string }>(sql`
     SELECT p.id,p.minimum_amount::text AS "minimumAmount",
       p.risk_level AS "riskLevel"

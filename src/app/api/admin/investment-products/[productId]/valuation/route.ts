@@ -10,7 +10,7 @@ import {
 export const runtime = "nodejs";
 
 const MAX_BIGINT = 9223372036854775807n;
-const NAV_PATTERN = /^\\d{1,16}(?:\\.\\d{1,8})?$/;
+const NAV_PATTERN = /^\d{1,16}(?:\.\d{1,8})?$/;
 
 export async function POST(
   request: Request,
@@ -36,7 +36,7 @@ export async function POST(
     const methodology = typeof body.methodology === "string" ? body.methodology.trim() : "";
     const sourceReference = typeof body.sourceReference === "string" ? body.sourceReference.trim() : "";
 
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(valuationDate)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(valuationDate)
       || Number.isNaN(Date.parse(`${valuationDate}T00:00:00.000Z`))
       || new Date(`${valuationDate}T00:00:00.000Z`).toISOString().slice(0, 10) !== valuationDate
       || valuationDate > new Date().toISOString().slice(0, 10)) {
@@ -48,7 +48,7 @@ export async function POST(
     const navScaled = BigInt(navWhole) * 100000000n + BigInt(navFraction.padEnd(8, "0"));
     if (navScaled <= 0n) return jsonError("NAV per unit harus lebih besar dari nol.", 400);
 
-    if (!/^\\d{1,19}$/.test(totalAssetValue) || BigInt(totalAssetValue) > MAX_BIGINT) {
+    if (!/^\d{1,19}$/.test(totalAssetValue) || BigInt(totalAssetValue) > MAX_BIGINT) {
       return jsonError("Nilai total aset harus berupa angka Rupiah bulat yang valid.", 400);
     }
     if (methodology.length < 12 || methodology.length > 1000) {

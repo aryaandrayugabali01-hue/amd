@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Providers } from "@/store/Providers";
+import { MobileViewport } from "@/components/layout/MobileViewport";
 import "../styles/theme.css";
 import "../styles/globals.css";
 
@@ -27,7 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="id">
       <body>
         <Providers>
-          <div className="mobile-viewport">{children}</div>
+          <MobileViewport>{children}</MobileViewport>
         </Providers>
       </body>
     </html>

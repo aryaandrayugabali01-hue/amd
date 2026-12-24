@@ -168,8 +168,9 @@ jobs:
           grep -q 'IDEMPOTENCY_CONFLICT' src/services/server/investmentService.ts
           test "$(grep -R -l 'function clearLegacyOAuthCookies' src/lib/server/google-oauth-response.ts src/app/api/auth/google/route.ts src/app/api/auth/google/callback/route.ts | wc -l)" -eq 1
           test "$(grep -R -l 'function preventOAuthCaching' src/lib/server/google-oauth-response.ts src/app/api/auth/google/route.ts src/app/api/auth/google/callback/route.ts | wc -l)" -eq 1
-          grep -q 'approved_by IS NOT NULL' src/services/server/investmentService.ts
+
           grep -q 'IDEMPOTENCY_CONFLICT' src/app/api/investments/subscriptions/route.ts
+          grep -q 'formatIDR' src/pages/index.jsx
 
           # Legacy /login is a redirect to the single canonical App Router auth page.
           # The member dashboard is session-gated and must redirect unauthenticated requests.

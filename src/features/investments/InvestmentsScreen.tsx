@@ -158,8 +158,8 @@ export function InvestmentsScreen(){
   <section className="dashboard-heading">
    <div>
     <p className="eyebrow">AMD QUANTUM · MEMBER AREA</p>
-    <h1>Dashboard <span>Utama</span></h1>
-    <p>Ringkasan saldo, portofolio, dan produk yang tersedia untuk akun Anda.</p>
+    <h1>Quantum <span>Wealth</span></h1>
+    <p>Saldo aktual, nilai portofolio, dan akses produk AMD Quantum dalam satu ruang.</p>
    </div>
    <span className="chart-tag">DATA AKUN</span>
   </section>
@@ -223,6 +223,11 @@ export function InvestmentsScreen(){
      </div>
     :<div className="dashboard-product-grid">
      {products.map(product=><article className={`dashboard-plan-card dashboard-plan-${product.code.toLowerCase().replace("quantum_","")}`} key={product.id}>
+      <div className={`dashboard-plan-art dashboard-plan-art-${product.code.toLowerCase()}`} aria-hidden="true">
+       <span className="dashboard-plan-art-orbit"/>
+       <span className="dashboard-plan-art-core">Q</span>
+       <span className="dashboard-plan-art-label">AMD QUANTUM · {product.code.replace("QUANTUM_","")}</span>
+      </div>
       <div className="dashboard-plan-heading">
        <div><p className="eyebrow">{product.assetClass}</p><h3>{product.name}</h3></div>
        <div className="dashboard-plan-badges">

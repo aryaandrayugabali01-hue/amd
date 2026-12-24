@@ -32,11 +32,11 @@ const productStatusLabel:Record<string,string>={
   draft:"Dalam persiapan",open:"Tersedia",paused:"Dijeda",closed:"Ditutup",matured:"Jatuh tempo"
 };
 function walletAmountCovered(balance:string,amount:string):boolean{
-  if(!/^\\d+$/.test(balance)||!/^\\d+$/.test(amount))return false;
+  if(!/^\d+$/.test(balance)||!/^\d+$/.test(amount))return false;
   return BigInt(balance)>=BigInt(amount);
 }
 function remainingWalletAmount(balance:string,amount:string):string|null{
-  if(!/^\\d+$/.test(balance)||!/^\\d+$/.test(amount)||!walletAmountCovered(balance,amount))return null;
+  if(!/^\d+$/.test(balance)||!/^\d+$/.test(amount)||!walletAmountCovered(balance,amount))return null;
   return (BigInt(balance)-BigInt(amount)).toString();
 }
 
@@ -240,7 +240,7 @@ export function InvestmentsScreen(){
       {activeProductId===product.id&&<form className="transaction-form subscription-form" onSubmit={event=>submitSubscription(event,product)}>
         <div className="wallet-allocation-panel">
          <div><span>Saldo tersedia · ledger aktual</span><strong>{walletLoading?"Memuat saldo...":walletBalanceError?"Tidak tersedia":formatIDR(walletBalance)}</strong></div>
-         <div><span>Nominal alokasi</span><strong>{/^\\d+$/.test(amount)?formatIDR(amount):"Masukkan nominal"}</strong></div>
+         <div><span>Nominal alokasi</span><strong>{/^\d+$/.test(amount)?formatIDR(amount):"Masukkan nominal"}</strong></div>
          <div><span>Sisa saldo setelah alokasi</span><strong>{walletLoading||walletBalanceError?"Belum tersedia":remainingWalletAmount(walletBalance,amount)===null?"Saldo tidak mencukupi":formatIDR(remainingWalletAmount(walletBalance,amount) as string)}</strong></div>
          <p>Perhitungan membaca saldo wallet_available dari jurnal ledger berstatus posted. Kalkulator ini tidak membuat jurnal atau memindahkan dana.</p>
         </div>

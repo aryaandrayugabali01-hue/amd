@@ -85,7 +85,7 @@ jobs:
           done
           grep -q 'MobileViewport' src/pages/_app.tsx
           grep -q 'MobileViewport' src/app/layout.tsx
-          grep -q 'window.innerWidth / canvasWidth' src/components/layout/MobileViewport.tsx
+          grep -q 'layoutWidth / canvasWidth' src/components/layout/MobileViewport.tsx
           grep -q 'viewport.style.zoom' src/components/layout/MobileViewport.tsx
           grep -q 'desktop-site-corrected' src/components/layout/MobileViewport.tsx
           grep -q 'max-width: 430px' src/styles/globals.css

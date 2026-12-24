@@ -169,7 +169,7 @@ jobs:
 
           # Legacy /login is a redirect to the single canonical App Router auth page.
           # The member dashboard is session-gated and must redirect unauthenticated requests.
-          for path in /login /dashboard; do
+          for path in /login /dashboard /dana; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
             if [ "$status" != "307" ]; then
               echo "Expected HTTP 307 for protected/legacy route $path, received $status"

@@ -170,6 +170,15 @@ jobs:
           grep -q 'wallet_available' src/app/api/wallet/balance/route.ts
           grep -q 'posted_wallet_ledger' src/app/api/wallet/balance/route.ts
           grep -q 'remainingWalletAmount' src/features/investments/InvestmentsScreen.tsx
+          grep -q 'Quantum' src/pages/index.jsx
+          grep -q 'quantum-hero-visual' src/pages/index.jsx
+          grep -q 'landing-product-art' src/pages/index.jsx
+          grep -q 'dashboard-plan-art' src/features/investments/InvestmentsScreen.tsx
+          grep -q 'profile-membership-panel' src/features/account/ProfileScreen.tsx
+          grep -q 'profile-settings-panel' src/features/account/ProfileScreen.tsx
+          grep -q '.quantum-hero-visual' src/styles/globals.css
+          grep -q '.landing-product-card' src/styles/globals.css
+          grep -q '.profile-membership-panel' src/styles/globals.css
           grep -q 'getOrCreateIdempotencyKey' src/features/cash-movements/CashMovementScreen.tsx
           grep -q 'getOrCreateIdempotencyKey' src/features/investments/InvestmentsScreen.tsx
           grep -q 'IDEMPOTENCY_CONFLICT' src/services/server/investmentService.ts

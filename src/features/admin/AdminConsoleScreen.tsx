@@ -125,20 +125,6 @@ export function AdminConsoleScreen(){
        <button className="auth-submit" disabled={busyId===item.id||!(payoutRefs[item.id]??"").trim()} onClick={()=>void withdrawalAction(item,"settle")}>{busyId===item.id?"Memproses...":"Tandai transfer selesai"}</button>
       </div>}
     </article>)}
-   </section>:<section className="content-section">
-    <div className="section-heading"><div><p className="eyebrow">USER MANAGEMENT</p><h2>Kontrol pengguna</h2></div><button className="text-button" onClick={()=>void load()}>Muat ulang</button></div>
-    {users.length===0?<div className="activity-card empty-activity"><strong>Belum ada akun pengguna</strong><p>Pengguna terdaftar akan ditampilkan di sini.</p></div>
-    :<div className="activity-card">{users.map(user=><div className="admin-user-row" key={user.id}>
-      <div className="admin-user-details"><strong>{user.displayName}</strong><span>{user.email}</span><span>Terdaftar {formatDate(user.createdAt)}</span></div>
-      <div className="admin-user-actions"><span className={user.isActive?"user-active-label":"user-disabled-label"}>{user.isActive?"Aktif":"Nonaktif"}</span><button className={user.isActive?"admin-danger-button":"admin-small-button"} disabled={busyId===user.id} onClick={()=>void toggleUser(user)}>{user.isActive?"Nonaktifkan":"Aktifkan"}</button></div>
-    </div>)}</div>}
-   </section>:activeTab==="users"?<section className="content-section">
-    <div className="section-heading"><div><p className="eyebrow">USER MANAGEMENT</p><h2>Kontrol pengguna</h2></div><button className="text-button" onClick={()=>void load()}>Muat ulang</button></div>
-    {users.length===0?<div className="activity-card empty-activity"><strong>Belum ada akun pengguna</strong><p>Pengguna terdaftar akan ditampilkan di sini.</p></div>
-    :<div className="activity-card">{users.map(user=><div className="admin-user-row" key={user.id}>
-      <div className="admin-user-details"><strong>{user.displayName}</strong><span>{user.email}</span><span>Terdaftar {formatDate(user.createdAt)}</span></div>
-      <div className="admin-user-actions"><span className={user.isActive?"user-active-label":"user-disabled-label"}>{user.isActive?"Aktif":"Nonaktif"}</span><button className={user.isActive?"admin-danger-button":"admin-small-button"} disabled={busyId===user.id} onClick={()=>void toggleUser(user)}>{user.isActive?"Nonaktifkan":"Aktifkan"}</button></div>
-    </div>)}</div>}
    </section>:<InvestmentCatalogueAdminPanel />}
   </>}
   <p className="bottom-disclaimer">Admin menerbitkan valuasi resmi dan mengelola produk, penarikan, serta akun pengguna. Seluruh publikasi valuasi, perubahan akun, dan tindakan penarikan dicatat di audit log.</p>

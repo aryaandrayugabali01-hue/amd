@@ -31,6 +31,11 @@ const statusLabel:Record<string,string>={
 const productStatusLabel:Record<string,string>={
   draft:"Dalam persiapan",open:"Tersedia",paused:"Dijeda",closed:"Ditutup",matured:"Jatuh tempo"
 };
+function getProductStatusLabel(product:Product):string {
+ if(product.status==="open")return "Tersedia";
+ if(product.catalogVisible&&product.status==="draft")return "Diterbitkan";
+ return productStatusLabel[product.status]??product.status;
+}
 function walletAmountCovered(balance:string,amount:string):boolean{
   if(!/^\d+$/.test(balance)||!/^\d+$/.test(amount))return false;
   return BigInt(balance)>=BigInt(amount);
@@ -231,7 +236,7 @@ export function InvestmentsScreen(){
       <div className="dashboard-plan-heading">
        <div><p className="eyebrow">{product.assetClass}</p><h3>{product.name}</h3></div>
        <div className="dashboard-plan-badges">
-        <span className={`product-status-pill product-status-${product.status}`}>{productStatusLabel[product.status]??product.status}</span>
+        <span className={`product-status-pill product-status-${product.status}`}>{getProductStatusLabel(product)}</span>
         <span className="risk-pill">Risiko awal {riskLabel[product.riskLevel]??product.riskLevel}</span>
        </div>
       </div>
@@ -258,7 +263,7 @@ export function InvestmentsScreen(){
          {submitError&&<p className="form-error" role="alert">{submitError}</p>}
          <button className="auth-submit" disabled={submitting||!riskAcknowledged||walletLoading||Boolean(walletBalanceError)||!walletAmountCovered(walletBalance,amount)}>{submitting?"Mengirim...":"Kirim Permintaan Investasi"}</button>
          <p className="wallet-ledger-note">Pengajuan hanya dicatat untuk pemeriksaan. Dana belum dipotong atau dicadangkan; transaksi investasi menunggu alur pendanaan dan jurnal investasi yang terverifikasi.</p>
-        </>:<div className="product-preparation-note"><strong>Produk belum menerima investasi</strong><span>Mandat aset, kustodian, dokumen penawaran, dan valuasi resmi belum dipublikasikan serta disetujui.</span></div>}
+        </>:<div className="product-preparation-note"><strong>Produk telah diterbitkan di katalog</strong><span>Pengajuan investasi dibuka setelah valuasi unit resmi dipublikasikan dan alur pendanaan tersedia.</span></div>}
        </form>}
      </article>)}
     </div>}

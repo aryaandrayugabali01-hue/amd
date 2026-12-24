@@ -2771,3 +2771,153 @@ a {
  * Root sizing is provided by MobileViewport.tsx. Do not widen the root to
  * 100vw here: that makes Android desktop-site mode scale the entire UI down.
  */
+
+
+/* AMD Quantum initial catalogue and real-ledger allocation calculator. */
+.dashboard-plan-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.product-status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  padding: 4px 8px;
+  border: 1px solid rgb(212 175 55 / 28%);
+  border-radius: 999px;
+  color: #f4ce77;
+  background: rgb(212 175 55 / 8%);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .35px;
+}
+.product-status-open {
+  color: #93f2d1;
+  border-color: rgb(85 230 176 / 30%);
+  background: rgb(85 230 176 / 8%);
+}
+.product-status-paused,
+.product-status-closed,
+.product-status-matured {
+  color: #c1cbd8;
+  border-color: rgb(192 199 209 / 24%);
+  background: rgb(255 255 255 / 5%);
+}
+.dashboard-plan-basic {
+  border-color: rgb(37 199 255 / 24%);
+}
+.dashboard-plan-pro {
+  border-color: rgb(0 242 255 / 32%);
+  box-shadow: inset 0 0 28px rgb(0 242 255 / 3%);
+}
+.dashboard-plan-vip {
+  border-color: rgb(212 175 55 / 35%);
+  background:
+    radial-gradient(circle at 100% 0%, rgb(212 175 55 / 10%), transparent 45%),
+    linear-gradient(145deg, #10233b, #071626 78%);
+}
+.dashboard-plan-vip .dashboard-plan-heading h3 {
+  color: #f2d18a;
+}
+.dashboard-plan-vip .dashboard-plan-button {
+  border-color: rgb(212 175 55 / 45%);
+  color: #1a1304;
+  background: linear-gradient(100deg, #d9aa42, #ffe7a4);
+}
+.wallet-allocation-panel {
+  display: grid;
+  gap: 0;
+  padding: 12px;
+  border: 1px solid rgb(0 242 255 / 22%);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 100% 0%, rgb(0 242 255 / 8%), transparent 55%),
+    rgb(1 11 22 / 75%);
+}
+.wallet-allocation-panel > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgb(255 255 255 / 7%);
+}
+.wallet-allocation-panel > div:last-of-type {
+  border-bottom: 0;
+}
+.wallet-allocation-panel span {
+  color: var(--amd-silver-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.wallet-allocation-panel strong {
+  color: var(--amd-text-primary);
+  font-size: 11px;
+  font-weight: 850;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.wallet-allocation-panel > div:first-child strong {
+  color: var(--amd-neon-cyan);
+}
+.wallet-allocation-panel p,
+.wallet-ledger-note {
+  margin: 8px 0 0;
+  color: var(--amd-silver-muted);
+  font-size: 9px;
+  line-height: 1.6;
+}
+.product-preparation-note {
+  display: grid;
+  gap: 5px;
+  padding: 11px 12px;
+  border: 1px solid rgb(212 175 55 / 25%);
+  border-radius: 10px;
+  background: rgb(212 175 55 / 6%);
+}
+.product-preparation-note strong {
+  color: #f2d18a;
+  font-size: 10px;
+}
+.product-preparation-note span {
+  color: var(--amd-silver-muted);
+  font-size: 9px;
+  line-height: 1.6;
+}
+.dashboard-plan-button:disabled,
+.auth-submit:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  transform: none;
+}
+@media (max-width: 480px), screen and (max-device-width: 480px) {
+  .dashboard-plan-badges {
+    gap: 6px;
+  }
+  .product-status-pill {
+    min-height: 25px;
+    font-size: 9px;
+  }
+  .wallet-allocation-panel {
+    padding: 12px;
+  }
+  .wallet-allocation-panel span {
+    max-width: 48%;
+    font-size: 11px;
+  }
+  .wallet-allocation-panel strong {
+    font-size: 12px;
+  }
+  .wallet-allocation-panel p,
+  .wallet-ledger-note {
+    font-size: 10px;
+  }
+  .product-preparation-note strong {
+    font-size: 12px;
+  }
+  .product-preparation-note span {
+    font-size: 11px;
+  }
+}

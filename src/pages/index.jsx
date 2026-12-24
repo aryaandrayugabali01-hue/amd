@@ -53,13 +53,13 @@ export default function LandingPage() {
           <span className="h-1.5 w-1.5 rounded-full bg-quantum-neon shadow-[0_0_12px_rgba(0,242,255,0.9)]" />
           Investment marketplace · AMD Quantum
         </span>
-        <h1 className="max-w-5xl text-4xl font-black leading-[1.08] tracking-[-0.05em]">
-          Infrastruktur digital untuk
-          <span className="mt-2 block bg-gradient-to-r from-quantum-neon via-cyan-300 to-blue-400 bg-clip-text text-transparent">keputusan investasi.</span>
+        <p className="mb-3 text-[10px] font-extrabold uppercase tracking-[0.35em] text-quantum-neon">AMD QUANTUM · FINANCIAL INTELLIGENCE</p>
+        <h1 className="max-w-5xl text-5xl font-black leading-[0.98] tracking-[-0.07em] sm:text-6xl">
+          Quantum
+          <span className="mt-2 block bg-gradient-to-r from-quantum-neon via-cyan-300 to-blue-400 bg-clip-text text-transparent">Wealth.</span>
         </h1>
-        <p className="mt-7 max-w-2xl text-sm leading-7 text-slate-300">
-          Tinjau informasi produk, pahami profil risiko, lakukan deposit melalui QRIS Dipayuk,
-          dan pantau saldo serta portofolio dari satu dashboard.
+        <p className="mt-7 max-w-xl text-sm leading-7 text-slate-300">
+          Satu ruang untuk meninjau produk, mengelola saldo aktual, dan memantau portofolio dengan informasi yang bersumber dari catatan akun.
         </p>
         <div className="mt-10 flex w-full flex-col justify-center gap-3">
           <Link href="/daftar" className="inline-flex min-h-14 items-center justify-center rounded-xl bg-quantum-neon px-8 text-sm font-extrabold text-quantum-dark shadow-[0_0_28px_rgba(0,242,255,0.2)] transition hover:-translate-y-0.5 hover:bg-white">
@@ -72,16 +72,25 @@ export default function LandingPage() {
           Baca informasi dan ketentuan produk sebelum bertransaksi.
         </p>
 
-        <div className="mt-16 w-full max-w-4xl rounded-[26px] border border-quantum-neon/20 bg-gradient-to-br from-quantum-blue/95 via-[#0b1b31] to-black/90 p-4 text-left shadow-2xl shadow-black/40">
-          <div className="flex items-center justify-between border-b border-white/10 pb-4">
-            <div><p className="text-[9px] font-extrabold tracking-[0.2em] text-slate-500">MEMBER WORKSPACE</p><h2 className="mt-1 text-sm font-bold">AMD Quantum Dashboard</h2></div>
-            <span className="rounded-full border border-quantum-neon/25 bg-quantum-neon/5 px-3 py-1.5 text-[8px] font-extrabold tracking-wider text-quantum-neon">ACCOUNT DATA</span>
+        <div className="quantum-hero-visual" aria-label="Ilustrasi chip komputasi AMD Quantum">
+          <div className="quantum-visual-glow" />
+          <div className="quantum-orbit quantum-orbit-one" />
+          <div className="quantum-orbit quantum-orbit-two" />
+          <div className="quantum-chip">
+            <div className="quantum-chip-top">
+              <span>AMD</span><span>Q / 01</span>
+            </div>
+            <div className="quantum-chip-mark">Q</div>
+            <div className="quantum-chip-bottom">QUANTUM CORE</div>
           </div>
-          <div className="mt-4 grid gap-3">
-            <div className="rounded-2xl border border-white/10 bg-black/20 p-4"><span className="text-[8px] font-bold tracking-widest text-slate-500">WALLET</span><strong className="mt-2 block text-lg font-black text-white">Saldo Aktual</strong><span className="mt-1 block text-[9px] text-slate-500">Berdasarkan ledger server</span></div>
-            <div className="rounded-2xl border border-white/10 bg-black/20 p-4"><span className="text-[8px] font-bold tracking-widest text-slate-500">DEPOSIT</span><strong className="mt-2 block text-lg font-black text-quantum-neon">Dipayuk QRIS</strong><span className="mt-1 block text-[9px] text-slate-500">Invoice dan callback terverifikasi</span></div>
-            <div className="rounded-2xl border border-white/10 bg-black/20 p-4"><span className="text-[8px] font-bold tracking-widest text-slate-500">WITHDRAWAL</span><strong className="mt-2 block text-lg font-black text-white">Review Admin</strong><span className="mt-1 block text-[9px] text-slate-500">Status dan referensi transfer</span></div>
-          </div>
+          <span className="quantum-float-tag quantum-float-left"><i /> LEDGER VERIFIED</span>
+          <span className="quantum-float-tag quantum-float-right">PORTFOLIO INTELLIGENCE</span>
+          <span className="quantum-float-tag quantum-float-bottom">SECURE ACCOUNT DATA</span>
+        </div>
+        <div className="mt-5 grid w-full max-w-3xl grid-cols-3 gap-2 text-left">
+          <div className="quantum-proof-card"><span>01</span><strong>Real balance</strong><small>Posted ledger</small></div>
+          <div className="quantum-proof-card"><span>02</span><strong>Clear valuation</strong><small>Approved data</small></div>
+          <div className="quantum-proof-card"><span>03</span><strong>Account security</strong><small>Server verified</small></div>
         </div>
       </section>
 
@@ -134,18 +143,31 @@ export default function LandingPage() {
         ) : (
           <div className="mt-9 grid gap-4">
             {products.map((product) => (
-              <article key={product.id} className="rounded-2xl border border-white/10 bg-gradient-to-br from-quantum-blue/90 to-black/70 p-6 transition hover:-translate-y-1 hover:border-quantum-neon/35">
-                <div className="flex items-start justify-between gap-3">
-                  <div><p className="text-[8px] font-extrabold tracking-[0.18em] text-quantum-neon">{product.assetClass}</p><h3 className="mt-2 text-lg font-bold text-white">{product.name}</h3></div>
-                  <span className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[8px] font-bold text-slate-300">Risiko {riskLabels[product.riskLevel] || product.riskLevel}</span>
+              <article key={product.id} className={`landing-product-card landing-product-${product.code.toLowerCase()}`}>
+                <div className={`landing-product-art landing-product-art-${product.code.toLowerCase()}`}>
+                  <span className="landing-product-art-orbit" />
+                  <span className="landing-product-art-core">Q</span>
+                  <span className="landing-product-art-label">AMD QUANTUM</span>
                 </div>
-                <p className="mt-4 min-h-[60px] text-xs leading-6 text-slate-400">{product.description}</p>
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-white/10 bg-black/20 p-3"><span className="block text-[8px] text-slate-500">Minimum investasi</span><strong className="mt-1 block text-xs text-white">{formatIDR(product.minimumAmount)}</strong></div>
-                  <div className="rounded-xl border border-white/10 bg-black/20 p-3"><span className="block text-[8px] text-slate-500">Jangka waktu</span><strong className="mt-1 block text-xs text-white">{product.termDays ? String(product.termDays) + " hari" : "Belum ditentukan"}</strong></div>
+                <div className="landing-product-content">
+                  <div className="flex items-start justify-between gap-3">
+                    <div><p className="text-[8px] font-extrabold tracking-[0.18em] text-quantum-neon">QUANTUM SERIES</p><h3 className="mt-2 text-xl font-black text-white">{product.name}</h3></div>
+                    <span className="landing-product-status">{product.status === "open" ? "TERSEDIA" : "PERSIAPAN"}</span>
+                  </div>
+                  <p className="mt-4 min-h-[58px] text-xs leading-6 text-slate-400">{product.description}</p>
+                  <div className="mt-5 grid grid-cols-2 gap-2">
+                    <div className="landing-product-metric"><span>Modal minimum</span><strong>{formatIDR(product.minimumAmount)}</strong></div>
+                    <div className="landing-product-metric"><span>Tenor rencana</span><strong>{product.termDays ? String(product.termDays) + " hari" : "Belum ditentukan"}</strong></div>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-2">
+                    <span className="text-[9px] font-semibold text-slate-400">Risiko {riskLabels[product.riskLevel] || product.riskLevel}</span>
+                    <span className="text-[9px] text-slate-500">{product.latestNav ? "Valuasi tersedia" : "Menunggu valuasi"}</span>
+                  </div>
+                  <p className="mt-4 text-[9px] leading-5 text-slate-500">{product.riskDisclosure}</p>
+                  {product.status === "open"
+                    ? <Link href="/masuk" className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-quantum-neon px-4 text-xs font-extrabold text-quantum-dark transition hover:bg-white">Lihat di dashboard</Link>
+                    : <div className="landing-product-disabled mt-5">Menunggu persetujuan mandat aset dan valuasi resmi</div>}
                 </div>
-                <p className="mt-4 text-[9px] leading-5 text-slate-500">{product.riskDisclosure}</p>
-                <Link href="/login" className="mt-5 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-quantum-neon px-4 text-xs font-extrabold text-quantum-dark transition hover:bg-white">Lihat di dashboard</Link>
               </article>
             ))}
           </div>

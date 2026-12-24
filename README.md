@@ -29,7 +29,7 @@ npm start
 
 - **Marketplace:** halaman utama menampilkan katalog produk yang berstatus `open` dan mempunyai valuasi berstatus `published` yang telah disetujui.
 - **Member:** dashboard, profil risiko, portofolio, pengajuan investasi, saldo wallet, riwayat transaksi, deposit QRIS, dan pengajuan penarikan.
-- **Admin:** pemeriksaan penarikan, persetujuan/penolakan, pencatatan referensi transfer, kontrol status akun, dan audit log.
+- **Admin:** penerbitan valuasi resmi Basic/Pro/VIP, pembukaan penawaran setelah valuasi published, pemeriksaan penarikan, persetujuan/penolakan, pencatatan referensi transfer, kontrol status akun, dan audit log.
 - **Ledger:** saldo wallet dihitung dari jurnal ledger server. Browser tidak menentukan saldo atau settlement.
 - **Kalkulator alokasi:** membaca saldo tersedia dari jurnal berstatus `posted`; perhitungan tidak membuat jurnal dan tidak memindahkan dana.
 - **Mobile UI:** App Router dan Pages Router memakai wrapper viewport perangkat yang sama. Dashboard member menggunakan layout satu kolom pada handset.
@@ -71,13 +71,15 @@ Penarikan:
 ## Katalog dan investasi
 
 Endpoint:
+- `GET /api/admin/investment-products` (Admin)
+- `POST /api/admin/investment-products/{productId}/valuation` (Admin)
 - `GET /api/investments/products`
 - `GET /api/investments/portfolio`
 - `GET /api/wallet/balance` membaca saldo aktual dari akun ledger `wallet_available` dengan jurnal berstatus `posted`.
 - `GET/PUT /api/investments/profile`
 - `POST /api/investments/subscriptions`
 
-Katalog API menampilkan produk yang ditandai terlihat untuk katalog serta produk open yang memiliki valuasi resmi terpublikasi dan disetujui. Produk awal Quantum Basic, Pro, dan VIP berstatus draft dan belum menerima pengajuan sampai mandat aset, kustodian, dokumen penawaran, serta valuasi disetujui. Server tetap memeriksa status produk, masa penawaran, valuasi yang disetujui, minimum nominal, profil risiko, dan kunci idempotensi saat menerima pengajuan. Kalkulator memakai saldo wallet aktual dari ledger posted dan tidak menulis jurnal. Server juga memeriksa saldo ledger ketika menerima pengajuan. Pengajuan saat ini hanya berstatus permintaan; debet atau reservasi dana investasi belum dijalankan.
+Katalog API menampilkan produk Basic, Pro, dan VIP setelah diterbitkan. Admin memasukkan NAV/unit, nilai aset, tanggal, metodologi, dan referensi dokumen pada tab Produk. Publikasi membuat snapshot valuasi berstatus `published`, menyimpan `approved_by` dan audit log, menandai valuasi sebelumnya `superseded`, lalu mengubah status produk `draft` menjadi `open` secara atomik. Server memeriksa status produk, tanggal penawaran, valuasi yang disetujui, minimum nominal, profil risiko, saldo wallet aktual, dan kunci idempotensi saat menerima pengajuan. Kalkulator memakai saldo wallet dari ledger `posted` dan tidak menulis jurnal. Pengajuan investasi saat ini baru berstatus `pending_review`; debet atau reservasi dana investasi belum dijalankan, sehingga pengajuan bukan bukti dana telah diinvestasikan.
 
 ## Route lama
 
@@ -120,7 +122,9 @@ Database menggunakan Neon PostgreSQL. File migrasi yang tersedia berada di `data
 | `0007_withdrawal_reservation_ledger.sql` | reservasi saldo dan settlement penarikan |
 | `0008_dipayuk_settlement_validation.sql` | validasi net dan fee gateway |
 | `0009_google_oauth_callback_idempotency.sql` | status callback OAuth untuk menangani callback berulang |
-| `0010_quantum_catalog.sql` | katalog awal Basic, Pro, VIP; seluruh produk awal berstatus draft sampai mandat aset dan valuasi resmi disetujui |
+| `0010_quantum_catalog.sql` | katalog awal Basic, Pro, VIP; produk terlihat tetapi berstatus draft |
+| `0011_publish_quantum_catalog.sql` | menerbitkan tiga produk yang disetujui ke katalog tanpa membuka penawaran |
+| `0012_valuation_publication.sql` | fungsi publikasi valuasi Admin yang membuka penawaran secara atomik dan mencatat audit log |
 
 Periksa keadaan database dan backup sebelum menjalankan migrasi. Jangan mengulang migrasi historis pada database yang sudah pernah dimigrasikan.
 

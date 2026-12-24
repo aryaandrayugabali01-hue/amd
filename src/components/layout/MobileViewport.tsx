@@ -3,13 +3,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Keeps the app in a real phone-sized canvas even when an Android browser
- * forces a desktop layout viewport ("Desktop site").
- *
- * In desktop-site mode, innerWidth can be much wider than screen.width.
- * The canvas is sized to the physical device's CSS width and CSS zoom
- * compensates for that forced layout viewport. Normal mobile and desktop
- * browsers retain their normal scale.
+ * Keeps narrow handsets in a phone-sized canvas, including Android
+ * desktop-site mode, while allowing tablet and desktop layouts to use
+ * the available viewport width.
  */
 export function MobileViewport({ children }: { children: ReactNode }) {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -30,7 +26,7 @@ export function MobileViewport({ children }: { children: ReactNode }) {
       const screenWidth = Math.max(1, window.screen.width || layoutWidth);
       const screenHeight = Math.max(1, window.screen.height || layoutHeight);
       const isHandset = Math.min(screenWidth, screenHeight) <= 600;
-      const canvasWidth = isHandset ? Math.min(screenWidth, 430) : 430;
+      const canvasWidth = isHandset ? Math.min(screenWidth, 430) : Math.min(layoutWidth, 1280);
       const needsDesktopSiteCorrection =
         isHandset && layoutWidth > canvasWidth * 1.2;
       const scale = needsDesktopSiteCorrection

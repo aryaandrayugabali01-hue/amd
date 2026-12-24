@@ -166,7 +166,7 @@ export async function createSubscriptionRequest(input: {
     ON CONFLICT (user_id,idempotency_key) DO NOTHING
     RETURNING id,status
   `);
-  if (rows[0]) return rows[0];
+  if (rows[0]) return { ...rows[0], duplicate: false };
 
   const existing = await queryRows<{
     id: string;

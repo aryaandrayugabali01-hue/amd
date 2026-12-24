@@ -147,7 +147,9 @@ export async function createSubscriptionRequest(input: {
   const riskOrder: Record<string, number> = { conservative: 1, moderate: 2, aggressive: 3 };
   const productRisk = product.riskLevel;
   const productRiskOrder: Record<string, number> = { low: 1, moderate: 2, high: 3 };
-  if (!productRisk || productRiskOrder[productRisk] > riskOrder[profiles[0].riskTolerance]) {
+  const productRiskRank = productRiskOrder[productRisk];
+  const investorRiskRank = riskOrder[profiles[0].riskTolerance];
+  if (!productRiskRank || !investorRiskRank || productRiskRank > investorRiskRank) {
     throw new Error("RISK_MISMATCH");
   }
 

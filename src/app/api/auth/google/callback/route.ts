@@ -28,27 +28,6 @@ type OAuthStateRow = {
   expired: boolean;
 };
 
-function clearLegacyOAuthCookies(response: NextResponse) {
-  for (const name of legacyCookieNames) {
-    response.cookies.set(name, "", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/api/auth/google",
-      expires: new Date(0),
-      maxAge: 0,
-    });
-  }
-  return response;
-}
-
-function preventOAuthCaching(response: NextResponse): NextResponse {
-  response.headers.set("Cache-Control", "no-store, max-age=0");
-  response.headers.set("Pragma", "no-cache");
-  response.headers.set("Expires", "0");
-  return response;
-}
-
 function failure(request: Request, code: string) {
   const response = clearLegacyOAuthCookies(
     NextResponse.redirect(

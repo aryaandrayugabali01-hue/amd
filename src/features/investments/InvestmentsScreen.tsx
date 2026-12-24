@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect,useState,type FormEvent } from "react";
+import { useEffect,useRef,useState,type FormEvent } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { GoogleAuthLink } from "@/components/GoogleAuthLink";
 import { ProfitTicker } from "@/components/ProfitTicker";
-import { formatIDR,formatDate } from "@/lib/format";
+import { formatIDR } from "@/lib/format";
+import { getOrCreateIdempotencyKey } from "@/lib/idempotency";
 
 interface Product {
   id:string;code:string;name:string;assetClass:string;description:string;
@@ -29,7 +30,6 @@ const statusLabel:Record<string,string>={
 
 export function InvestmentsScreen(){
  const [products,setProducts]=useState<Product[]>([]);
- const [upcomingProducts,setUpcomingProducts]=useState<Product[]>([]);
  const [portfolio,setPortfolio]=useState<Portfolio|null>(null);
  const [portfolioGuest,setPortfolioGuest]=useState(false);
  const [portfolioError,setPortfolioError]=useState("");
@@ -41,6 +41,8 @@ export function InvestmentsScreen(){
  const [submitting,setSubmitting]=useState(false);
  const [submitMessage,setSubmitMessage]=useState("");
  const [submitError,setSubmitError]=useState("");
+ const [pendingSubscriptions,setPendingSubscriptions]=useState<Array<{productId:string;amount:string}>>([]);
+ const subscriptionRequestKeysRef=useRef<Map<string,string>>(new Map());
 
  useEffect(()=>{
   let active=true;
@@ -58,7 +60,6 @@ export function InvestmentsScreen(){
     }
     if(active){
       setProducts((actual.products??[]) as Product[]);
-      setUpcomingProducts((actual.upcomingProducts??[]) as Product[]);
       setPortfolio(portfolioPayload);
       setPortfolioGuest(guest);
       if(!guest&&!portfolioResponse.ok)setPortfolioError("Portofolio aktual belum dapat dimuat.");
@@ -79,17 +80,42 @@ export function InvestmentsScreen(){
  async function submitSubscription(event:FormEvent<HTMLFormElement>,product:Product){
   event.preventDefault();
   setSubmitting(true);setSubmitError("");setSubmitMessage("");
+  let requestSignature="";
   try{
+    if(portfolioGuest)throw new Error("Masuk kembali untuk memeriksa portofolio akun.");
+    if(portfolioError)throw new Error("Portofolio belum dapat diverifikasi. Muat ulang halaman sebelum mengajukan investasi.");
+    if(!/^\\d{1,13}$/.test(amount)||BigInt(amount)<=0n){
+      throw new Error("Masukkan nominal investasi dalam Rupiah dengan angka bulat.");
+    }
+    const normalizedAmount=BigInt(amount).toString();
+    const alreadyPendingInPortfolio=(portfolio?.holdings??[]).some(holding=>
+      holding.productId===product.id
+      &&holding.investedAmount===normalizedAmount
+      &&["pending_review","awaiting_funding"].includes(holding.status)
+    );
+    const alreadyPendingInSession=pendingSubscriptions.some(item=>
+      item.productId===product.id&&item.amount===normalizedAmount
+    );
+    if(alreadyPendingInPortfolio||alreadyPendingInSession){
+      throw new Error("Pengajuan untuk produk dan nominal ini masih menunggu pemeriksaan atau pendanaan.");
+    }
+    requestSignature=JSON.stringify([product.id,normalizedAmount]);
+    const requestKey=getOrCreateIdempotencyKey(subscriptionRequestKeysRef.current,requestSignature);
     const response=await fetch("/api/investments/subscriptions",{
       method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
       body:JSON.stringify({
-        productId:product.id,amount,
+        productId:product.id,amount:normalizedAmount,
         productRiskAcknowledged:riskAcknowledged,
-        idempotencyKey:globalThis.crypto.randomUUID()
+        idempotencyKey:getOrCreateIdempotencyKey(subscriptionRequestKeysRef.current,requestSignature)
       })
     });
     const payload=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(payload.error??"Permintaan investasi gagal.");
+    if(!response.ok){
+      if(response.status<500)subscriptionRequestKeysRef.current.delete(requestSignature);
+      throw new Error(payload.error??"Permintaan investasi gagal.");
+    }
+    subscriptionRequestKeysRef.current.delete(requestSignature);
+    setPendingSubscriptions(previous=>[...previous,{productId:product.id,amount:normalizedAmount}]);
     setSubmitMessage("Permintaan tercatat dan menunggu pemeriksaan. Dana belum dipindahkan.");
     setActiveProductId("");
   }catch(err){setSubmitError(err instanceof Error?err.message:"Terjadi kesalahan.");}
@@ -161,7 +187,7 @@ export function InvestmentsScreen(){
     :products.length===0?<div className="activity-card empty-activity">
       <span className="empty-activity-icon">◈</span>
       <strong>Belum ada produk yang siap dibuka</strong>
-      <p>Produk pra-peluncuran tersedia di bawah. Pengajuan baru dibuka setelah informasi dan dokumen resminya lengkap.</p>
+      <p>Produk hanya ditampilkan setelah memiliki valuasi resmi yang dipublikasikan dan disetujui.</p>
      </div>
     :<div className="dashboard-product-grid">
      {products.map(product=><article className="dashboard-plan-card" key={product.id}>
@@ -185,22 +211,6 @@ export function InvestmentsScreen(){
        </form>}
      </article>)}
     </div>}
-   {upcomingProducts.length>0&&<section className="content-section dashboard-section prelaunch-section">
-    <div className="section-heading">
-     <div><p className="eyebrow">DALAM PERSIAPAN</p><h2>Segera Hadir</h2></div>
-     <span className="chart-tag">PRA-PELUNCURAN</span>
-    </div>
-    <div className="dashboard-product-grid">
-     {upcomingProducts.map(product=><article className="dashboard-plan-card prelaunch-plan-card" key={product.id}>
-      <div className="dashboard-plan-heading">
-       <div><p className="eyebrow">{product.assetClass}</p><h3>{product.name}</h3></div>
-       <span className="chart-tag">SEGERA HADIR</span>
-      </div>
-      <p className="dashboard-plan-description">{product.description}</p>
-      <p className="dashboard-plan-risk">{product.riskDisclosure}</p>
-     </article>)}
-    </div>
-   </section>}
    {submitMessage&&<p className="form-success" role="status">{submitMessage}</p>}
   </section>
   <p className="bottom-disclaimer">Saldo berasal dari ledger wallet. Perubahan portofolio hanya ditampilkan berdasarkan valuasi yang tersedia; tidak ada imbal hasil harian yang dijanjikan.</p>

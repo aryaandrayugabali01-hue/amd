@@ -25,7 +25,7 @@ export async function GET() {
       currency: "IDR",
       availableBalance: rows[0]?.availableBalance ?? "0",
       source: "posted_wallet_ledger",
-    });
+    }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("Wallet balance read failed", error);
     return NextResponse.json({ error: "Saldo wallet tidak dapat dimuat." }, { status: 500 });

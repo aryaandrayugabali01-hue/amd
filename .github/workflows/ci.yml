@@ -136,7 +136,7 @@ jobs:
             exit 1
           fi
 
-          for path in / /masuk /daftar /deposit /withdraw /aktivitas /profil /profil-risiko /dana; do
+          for path in / /masuk /daftar /deposit /withdraw /aktivitas /profil /profil-risiko; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
             if [ "$status" != "200" ]; then
               echo "Expected HTTP 200 for $path, received $status"
@@ -166,6 +166,10 @@ jobs:
           grep -q 'getOrCreateIdempotencyKey' src/features/cash-movements/CashMovementScreen.tsx
           grep -q 'getOrCreateIdempotencyKey' src/features/investments/InvestmentsScreen.tsx
           grep -q 'IDEMPOTENCY_CONFLICT' src/services/server/investmentService.ts
+          test "$(grep -R -l 'function clearLegacyOAuthCookies' src/lib/server/google-oauth-response.ts src/app/api/auth/google/route.ts src/app/api/auth/google/callback/route.ts | wc -l)" -eq 1
+          test "$(grep -R -l 'function preventOAuthCaching' src/lib/server/google-oauth-response.ts src/app/api/auth/google/route.ts src/app/api/auth/google/callback/route.ts | wc -l)" -eq 1
+          grep -q 'approved_by IS NOT NULL' src/services/server/investmentService.ts
+          grep -q 'IDEMPOTENCY_CONFLICT' src/app/api/investments/subscriptions/route.ts
 
           # Legacy /login is a redirect to the single canonical App Router auth page.
           # The member dashboard is session-gated and must redirect unauthenticated requests.

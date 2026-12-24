@@ -77,7 +77,7 @@ Endpoint:
 - `GET/PUT /api/investments/profile`
 - `POST /api/investments/subscriptions`
 
-Katalog API menampilkan produk yang ditandai terlihat untuk katalog serta produk open yang memiliki valuasi resmi terpublikasi dan disetujui. Produk awal Quantum Basic, Pro, dan VIP berstatus draft dan belum menerima pengajuan sampai mandat aset, kustodian, dokumen penawaran, serta valuasi disetujui. Server tetap memeriksa status produk, masa penawaran, valuasi yang disetujui, minimum nominal, profil risiko, dan kunci idempotensi saat menerima pengajuan. Kalkulator memakai saldo wallet aktual dari ledger posted dan tidak menulis jurnal.
+Katalog API menampilkan produk yang ditandai terlihat untuk katalog serta produk open yang memiliki valuasi resmi terpublikasi dan disetujui. Produk awal Quantum Basic, Pro, dan VIP berstatus draft dan belum menerima pengajuan sampai mandat aset, kustodian, dokumen penawaran, serta valuasi disetujui. Server tetap memeriksa status produk, masa penawaran, valuasi yang disetujui, minimum nominal, profil risiko, dan kunci idempotensi saat menerima pengajuan. Kalkulator memakai saldo wallet aktual dari ledger posted dan tidak menulis jurnal. Server juga memeriksa saldo ledger ketika menerima pengajuan. Pengajuan saat ini hanya berstatus permintaan; debet atau reservasi dana investasi belum dijalankan.
 
 ## Route lama
 

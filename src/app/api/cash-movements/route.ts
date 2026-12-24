@@ -46,7 +46,7 @@ export async function POST(request:Request){
     const destinationAccountName=typeof body.destinationAccountName==="string"?body.destinationAccountName.trim():"";
     const destinationAccountNumber=typeof body.destinationAccountNumber==="string"?body.destinationAccountNumber.trim():"";
     const referenceNote=typeof body.referenceNote==="string"?body.referenceNote.trim():"";
-    const key=typeof body.idempotencyKey==="string"?body.idempotencyKey:randomUUID();
+    const key=typeof body.idempotencyKey==="string"?body.idempotencyKey:"";
 
     if(typeof amount!=="string"||!/^\d{1,13}$/.test(amount)||BigInt(amount)<=BigInt(0)||BigInt(amount)>BigInt(1000000000000))
       return jsonError("Nominal penarikan tidak valid.",400);

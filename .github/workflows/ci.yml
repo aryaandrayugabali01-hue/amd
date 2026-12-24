@@ -42,7 +42,7 @@ jobs:
             sleep 1
           done
 
-          for path in /api/admin/withdrawals /api/admin/users; do
+          for path in /api/admin/withdrawals /api/admin/users /api/admin/investment-products; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")
             if [ "$status" != "403" ]; then
               echo "Expected admin API guard HTTP 403 for $path, received $status"
@@ -50,6 +50,16 @@ jobs:
               exit 1
             fi
           done
+
+          status=$(curl --silent --output /dev/null --write-out "%{http_code}" -X POST \\
+            -H "Origin: http://127.0.0.1:3000" \\
+            -H "Content-Type: application/json" \\
+            --data '{}' http://127.0.0.1:3000/api/admin/investment-products/10000000-0000-4000-8000-000000000001/valuation)
+          if [ "$status" != "403" ]; then
+            echo "Expected HTTP 403 for unauthenticated valuation publication, received $status"
+            cat /tmp/amd-quantum-next.log
+            exit 1
+          fi
 
           if [ "$READY" -ne 1 ]; then
             cat /tmp/amd-quantum-next.log
@@ -100,6 +110,13 @@ jobs:
           ! grep -q 'components/Footer' src/components/layout/AppShell.tsx
           ! grep -q 'navbar-links' src/components/Navbar.jsx
           ! grep -q 'corporate-footer' src/styles/globals.css
+          grep -q 'publish_investment_valuation' database/migrations/0012_valuation_publication.sql
+          grep -q 'approved_by' database/migrations/0012_valuation_publication.sql
+          grep -q 'admin_audit_logs' database/migrations/0012_valuation_publication.sql
+          grep -q 'InvestmentCatalogueAdminPanel' src/features/admin/AdminConsoleScreen.tsx
+          grep -q 'valuation' src/app/api/admin/investment-products/'[productId]'/valuation/route.ts
+          grep -q 'status = \'open\'' src/services/server/investmentService.ts
+
           grep -q 'portfolio-overview-card' src/features/investments/InvestmentsScreen.tsx
           if grep -q 'max-width: 1024px' src/styles/globals.css; then
             echo "Conflicting tablet width override returned in global CSS"

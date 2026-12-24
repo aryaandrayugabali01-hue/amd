@@ -4,6 +4,7 @@ import { MobileViewport } from "@/components/layout/MobileViewport";
 import "../styles/theme.css";
 import "../styles/globals.css";
 
+
 export const metadata: Metadata = {
   title: "AMD Quantum",
   description: "AMD Quantum investment marketplace and investor dashboard.",

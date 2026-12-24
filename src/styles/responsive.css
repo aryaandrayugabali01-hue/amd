@@ -1,0 +1,74 @@
+/*
+ * Responsive layouts beyond handset width.
+ * Handsets keep the 430px design canvas; tablets/desktops use the full
+ * viewport and scale the product/dashboard grids for larger screens.
+ */
+@media (min-width: 768px) and (min-device-width: 481px) {
+  .mobile-viewport {
+    width: min(100vw, 1280px);
+    max-width: 1280px;
+  }
+
+  .mobile-viewport .landing-fixed {
+    max-width: 1280px;
+  }
+
+  .mobile-stage {
+    width: 100%;
+    padding: 0 18px 36px;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 34px 48px;
+    border-left: 0;
+    border-right: 0;
+    overflow: visible;
+  }
+
+  .app-content {
+    width: 100%;
+  }
+
+  .app-topbar {
+    max-width: 1180px;
+    margin-inline: auto;
+  }
+
+  .dashboard-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .portfolio-summary-card {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dashboard-plan-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bottom-navigation {
+    width: min(calc(100% - 48px), 720px);
+    max-width: 720px;
+  }
+
+  .cash-form-layout,
+  .cash-page-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr);
+    align-items: start;
+    gap: 22px;
+  }
+}
+
+@media (min-width: 1100px) and (min-device-width: 481px) {
+  .dashboard-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

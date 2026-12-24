@@ -31,6 +31,7 @@ npm start
 - **Member:** dashboard, profil risiko, portofolio, pengajuan investasi, saldo wallet, riwayat transaksi, deposit QRIS, dan pengajuan penarikan.
 - **Admin:** pemeriksaan penarikan, persetujuan/penolakan, pencatatan referensi transfer, kontrol status akun, dan audit log.
 - **Ledger:** saldo wallet dihitung dari jurnal ledger server. Browser tidak menentukan saldo atau settlement.
+- **Kalkulator alokasi:** membaca saldo tersedia dari jurnal berstatus `posted`; perhitungan tidak membuat jurnal dan tidak memindahkan dana.
 - **Mobile UI:** App Router dan Pages Router memakai wrapper viewport perangkat yang sama. Dashboard member menggunakan layout satu kolom pada handset.
 
 ## Autentikasi
@@ -72,10 +73,11 @@ Penarikan:
 Endpoint:
 - `GET /api/investments/products`
 - `GET /api/investments/portfolio`
+- `GET /api/wallet/balance` membaca saldo aktual dari akun ledger `wallet_available` dengan jurnal berstatus `posted`.
 - `GET/PUT /api/investments/profile`
 - `POST /api/investments/subscriptions`
 
-Katalog API hanya mengembalikan produk yang mempunyai valuasi resmi terpublikasi dan disetujui. Server memeriksa status produk, masa penawaran, valuasi yang disetujui, minimum nominal, profil risiko, dan kunci idempotensi saat menerima pengajuan.
+Katalog API menampilkan produk yang ditandai terlihat untuk katalog serta produk open yang memiliki valuasi resmi terpublikasi dan disetujui. Produk awal Quantum Basic, Pro, dan VIP berstatus draft dan belum menerima pengajuan sampai mandat aset, kustodian, dokumen penawaran, serta valuasi disetujui. Server tetap memeriksa status produk, masa penawaran, valuasi yang disetujui, minimum nominal, profil risiko, dan kunci idempotensi saat menerima pengajuan. Kalkulator memakai saldo wallet aktual dari ledger posted dan tidak menulis jurnal. Server juga memeriksa saldo ledger ketika menerima pengajuan. Pengajuan saat ini hanya berstatus permintaan; debet atau reservasi dana investasi belum dijalankan.
 
 ## Route lama
 
@@ -118,6 +120,7 @@ Database menggunakan Neon PostgreSQL. File migrasi yang tersedia berada di `data
 | `0007_withdrawal_reservation_ledger.sql` | reservasi saldo dan settlement penarikan |
 | `0008_dipayuk_settlement_validation.sql` | validasi net dan fee gateway |
 | `0009_google_oauth_callback_idempotency.sql` | status callback OAuth untuk menangani callback berulang |
+| `0010_quantum_catalog.sql` | katalog awal Basic, Pro, VIP; seluruh produk awal berstatus draft sampai mandat aset dan valuasi resmi disetujui |
 
 Periksa keadaan database dan backup sebelum menjalankan migrasi. Jangan mengulang migrasi historis pada database yang sudah pernah dimigrasikan.
 

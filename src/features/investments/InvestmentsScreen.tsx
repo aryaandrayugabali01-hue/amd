@@ -12,6 +12,7 @@ interface Product {
   id:string;code:string;name:string;assetClass:string;description:string;
   riskLevel:string;termDays:number|null;minimumAmount:string;targetAmount:string|null;
   riskDisclosure:string;latestNav:string|null;latestValuationDate:string|null;
+  status:string;catalogVisible:boolean;
 }
 interface PortfolioHolding {
   subscriptionId:string;productId:string;productName:string;status:string;
@@ -27,6 +28,17 @@ const statusLabel:Record<string,string>={
   pending_review:"Menunggu pemeriksaan",awaiting_funding:"Menunggu pendanaan",
   active:"Aktif",rejected:"Ditolak",cancelled:"Dibatalkan",redeemed:"Dicairkan"
 };
+const productStatusLabel:Record<string,string>={
+  draft:"Dalam persiapan",open:"Tersedia",paused:"Dijeda",closed:"Ditutup",matured:"Jatuh tempo"
+};
+function walletAmountCovered(balance:string,amount:string):boolean{
+  if(!/^\d+$/.test(balance)||!/^\d+$/.test(amount))return false;
+  return BigInt(balance)>=BigInt(amount);
+}
+function remainingWalletAmount(balance:string,amount:string):string|null{
+  if(!/^\d+$/.test(balance)||!/^\d+$/.test(amount)||!walletAmountCovered(balance,amount))return null;
+  return (BigInt(balance)-BigInt(amount)).toString();
+}
 
 export function InvestmentsScreen(){
  const [products,setProducts]=useState<Product[]>([]);
@@ -42,6 +54,9 @@ export function InvestmentsScreen(){
  const [submitMessage,setSubmitMessage]=useState("");
  const [submitError,setSubmitError]=useState("");
  const [pendingSubscriptions,setPendingSubscriptions]=useState<Array<{productId:string;amount:string}>>([]);
+ const [walletBalance,setWalletBalance]=useState("0");
+ const [walletLoading,setWalletLoading]=useState(true);
+ const [walletBalanceError,setWalletBalanceError]=useState("");
  const subscriptionRequestKeysRef=useRef<Map<string,string>>(new Map());
 
  useEffect(()=>{
@@ -69,6 +84,20 @@ export function InvestmentsScreen(){
   return()=>{active=false;};
  },[]);
 
+ useEffect(()=>{
+  let active=true;
+  fetch("/api/wallet/balance",{cache:"no-store",credentials:"same-origin"})
+   .then(async response=>{
+    if(response.status===401)throw new Error("Masuk untuk membaca saldo wallet.");
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(payload.error??"Saldo wallet tidak dapat dimuat.");
+    if(active)setWalletBalance(String(payload.availableBalance??"0"));
+   })
+   .catch(err=>{if(active)setWalletBalanceError(err instanceof Error?err.message:"Saldo wallet tidak dapat dimuat.");})
+   .finally(()=>{if(active)setWalletLoading(false);});
+  return()=>{active=false;};
+ },[]);
+
  function openSubscription(product:Product){
   setActiveProductId(product.id);
   setAmount(product.minimumAmount);
@@ -84,6 +113,9 @@ export function InvestmentsScreen(){
   try{
     if(portfolioGuest)throw new Error("Masuk kembali untuk memeriksa portofolio akun.");
     if(portfolioError)throw new Error("Portofolio belum dapat diverifikasi. Muat ulang halaman sebelum mengajukan investasi.");
+    if(product.status!=="open")throw new Error("Produk masih dalam persiapan dan belum menerima pengajuan.");
+    if(walletLoading||walletBalanceError)throw new Error("Saldo wallet aktual belum dapat diverifikasi.");
+    if(!walletAmountCovered(walletBalance,amount))throw new Error("Saldo tersedia pada ledger wallet tidak mencukupi.");
     if(!/^\d{1,13}$/.test(amount)||BigInt(amount)<=0n){
       throw new Error("Masukkan nominal investasi dalam Rupiah dengan angka bulat.");
     }
@@ -126,8 +158,8 @@ export function InvestmentsScreen(){
   <section className="dashboard-heading">
    <div>
     <p className="eyebrow">AMD QUANTUM · MEMBER AREA</p>
-    <h1>Dashboard <span>Utama</span></h1>
-    <p>Ringkasan saldo, portofolio, dan produk yang tersedia untuk akun Anda.</p>
+    <h1>Quantum <span>Wealth</span></h1>
+    <p>Saldo aktual, nilai portofolio, dan akses produk AMD Quantum dalam satu ruang.</p>
    </div>
    <span className="chart-tag">DATA AKUN</span>
   </section>
@@ -190,29 +222,48 @@ export function InvestmentsScreen(){
       <p>Produk hanya ditampilkan setelah memiliki valuasi resmi yang dipublikasikan dan disetujui.</p>
      </div>
     :<div className="dashboard-product-grid">
-     {products.map(product=><article className="dashboard-plan-card" key={product.id}>
+     {products.map(product=><article className={`dashboard-plan-card dashboard-plan-${product.code.toLowerCase().replace("quantum_","")}`} key={product.id}>
+      <div className={`dashboard-plan-art dashboard-plan-art-${product.code.toLowerCase()}`} aria-hidden="true">
+       <span className="dashboard-plan-art-orbit"/>
+       <span className="dashboard-plan-art-core">Q</span>
+       <span className="dashboard-plan-art-label">AMD QUANTUM · {product.code.replace("QUANTUM_","")}</span>
+      </div>
       <div className="dashboard-plan-heading">
        <div><p className="eyebrow">{product.assetClass}</p><h3>{product.name}</h3></div>
-       <span className="risk-pill">Risiko {riskLabel[product.riskLevel]??product.riskLevel}</span>
+       <div className="dashboard-plan-badges">
+        <span className={`product-status-pill product-status-${product.status}`}>{productStatusLabel[product.status]??product.status}</span>
+        <span className="risk-pill">Risiko awal {riskLabel[product.riskLevel]??product.riskLevel}</span>
+       </div>
       </div>
       <p className="dashboard-plan-description">{product.description}</p>
       <div className="dashboard-plan-metrics">
-       <div><span>Minimal investasi</span><strong>{formatIDR(product.minimumAmount)}</strong></div>
-       <div><span>Jangka waktu</span><strong>{product.termDays===null?"Belum ditentukan":`${product.termDays} hari`}</strong></div>
-       <div><span>Valuasi terakhir</span><strong>{product.latestNav??"Belum tersedia"}</strong></div>
+       <div><span>Modal minimum (rencana)</span><strong>{formatIDR(product.minimumAmount)}</strong></div>
+       <div><span>Tenor rencana</span><strong>{product.termDays===null?"Belum ditentukan":`${product.termDays} hari`}</strong></div>
+       <div><span>Valuasi resmi terakhir</span><strong>{product.latestNav??"Belum dipublikasikan"}</strong></div>
       </div>
       <p className="dashboard-plan-risk">{product.riskDisclosure}</p>
-      <button className="dashboard-plan-button" type="button" onClick={()=>openSubscription(product)}>Pilih Produk</button>
+      <button className="dashboard-plan-button" type="button" onClick={()=>openSubscription(product)}>
+       {activeProductId===product.id?"Tutup Kalkulator":"Hitung Alokasi Saldo"}
+      </button>
       {activeProductId===product.id&&<form className="transaction-form subscription-form" onSubmit={event=>submitSubscription(event,product)}>
-        <label className="form-field"><span>Nominal pengajuan (IDR)</span><input type="number" inputMode="numeric" min={product.minimumAmount} max="1000000000000" step="1" required value={amount} onChange={event=>setAmount(event.target.value)}/></label>
-        <label className="risk-ack"><input type="checkbox" checked={riskAcknowledged} onChange={event=>setRiskAcknowledged(event.target.checked)}/><span>Saya telah membaca dan memahami informasi risiko produk.</span></label>
-        {submitError&&<p className="form-error" role="alert">{submitError}</p>}
-        <button className="auth-submit" disabled={submitting||!riskAcknowledged}>{submitting?"Mengirim...":"Kirim Permintaan"}</button>
+        <div className="wallet-allocation-panel">
+         <div><span>Saldo tersedia · ledger aktual</span><strong>{walletLoading?"Memuat saldo...":walletBalanceError?"Tidak tersedia":formatIDR(walletBalance)}</strong></div>
+         <div><span>Nominal alokasi</span><strong>{/^\d+$/.test(amount)?formatIDR(amount):"Masukkan nominal"}</strong></div>
+         <div><span>Sisa saldo setelah alokasi</span><strong>{walletLoading||walletBalanceError?"Belum tersedia":remainingWalletAmount(walletBalance,amount)===null?"Saldo tidak mencukupi":formatIDR(remainingWalletAmount(walletBalance,amount) as string)}</strong></div>
+         <p>Perhitungan membaca saldo wallet_available dari jurnal ledger berstatus posted. Kalkulator ini tidak membuat jurnal atau memindahkan dana.</p>
+        </div>
+        <label className="form-field"><span>Nominal alokasi (IDR)</span><input type="number" inputMode="numeric" min={product.minimumAmount} max="1000000000000" step="1" required value={amount} onChange={event=>setAmount(event.target.value)}/></label>
+        {product.status==="open"?<>
+         <label className="risk-ack"><input type="checkbox" checked={riskAcknowledged} onChange={event=>setRiskAcknowledged(event.target.checked)}/><span>Saya telah membaca dan memahami informasi risiko produk.</span></label>
+         {submitError&&<p className="form-error" role="alert">{submitError}</p>}
+         <button className="auth-submit" disabled={submitting||!riskAcknowledged||walletLoading||Boolean(walletBalanceError)||!walletAmountCovered(walletBalance,amount)}>{submitting?"Mengirim...":"Kirim Permintaan Investasi"}</button>
+         <p className="wallet-ledger-note">Pengajuan hanya dicatat untuk pemeriksaan. Dana belum dipotong atau dicadangkan; transaksi investasi menunggu alur pendanaan dan jurnal investasi yang terverifikasi.</p>
+        </>:<div className="product-preparation-note"><strong>Produk belum menerima investasi</strong><span>Mandat aset, kustodian, dokumen penawaran, dan valuasi resmi belum dipublikasikan serta disetujui.</span></div>}
        </form>}
      </article>)}
     </div>}
    {submitMessage&&<p className="form-success" role="status">{submitMessage}</p>}
   </section>
-  <p className="bottom-disclaimer">Saldo berasal dari ledger wallet. Perubahan portofolio hanya ditampilkan berdasarkan valuasi yang tersedia; tidak ada imbal hasil harian yang dijanjikan.</p>
+  <p className="bottom-disclaimer">Saldo wallet dibaca dari ledger server. Kalkulator hanya menghitung kemampuan alokasi; nilai portofolio ditampilkan setelah valuasi resmi disetujui. Tidak ada imbal hasil yang dijanjikan.</p>
  </AppShell>;
 }

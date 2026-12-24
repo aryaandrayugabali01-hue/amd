@@ -76,6 +76,8 @@ interface ProductRow extends Record<string, unknown> {
   closesAt: string | null;
   latestNav: string | null;
   latestValuationDate: string | null;
+  status: string;
+  catalogVisible: boolean;
 }
 
 export async function getAvailableProducts(): Promise<ProductRow[]> {
@@ -88,16 +90,20 @@ export async function getAvailableProducts(): Promise<ProductRow[]> {
       p.risk_level AS "riskLevel",p.term_days AS "termDays",
       p.risk_disclosure AS "riskDisclosure",
       p.opens_at AS "opensAt",p.closes_at AS "closesAt",
+      p.status,p.catalog_visible AS "catalogVisible",
       latest.nav_per_unit::text AS "latestNav",
       latest.valuation_date::text AS "latestValuationDate"
     FROM investment_products p
-    JOIN LATERAL (
+    LEFT JOIN LATERAL (
       SELECT nav_per_unit,valuation_date
       FROM investment_valuations
       WHERE product_id = p.id AND status = 'published' AND approved_by IS NOT NULL
       ORDER BY valuation_date DESC LIMIT 1
     ) latest ON TRUE
-    WHERE p.status = 'open'
+    WHERE (
+      p.catalog_visible = TRUE
+      OR (p.status = 'open' AND latest.nav_per_unit IS NOT NULL)
+    )
       AND (p.opens_at IS NULL OR p.opens_at <= NOW())
       AND (p.closes_at IS NULL OR p.closes_at > NOW())
     ORDER BY p.created_at DESC
@@ -174,6 +180,20 @@ export async function createSubscriptionRequest(input: {
   const investorRiskRank = riskOrder[profiles[0].riskTolerance];
   if (!productRiskRank || !investorRiskRank || productRiskRank > investorRiskRank) {
     throw new Error("RISK_MISMATCH");
+  }
+
+  const walletBalances = await queryRows<{ availableBalance: string }>(sql`
+    SELECT COALESCE(SUM(entry.credit - entry.debit), 0)::text AS "availableBalance"
+    FROM ledger_accounts account
+    JOIN ledger_entries entry ON entry.account_id = account.id
+    JOIN ledger_journals journal
+      ON journal.id = entry.journal_id
+     AND journal.status = 'posted'
+    WHERE account.owner_user_id = ${input.userId}
+      AND account.code = 'wallet_available'
+  `);
+  if (BigInt(walletBalances[0]?.availableBalance ?? "0") < BigInt(input.amount)) {
+    throw new Error("INSUFFICIENT_WALLET_BALANCE");
   }
 
   const id = randomUUID();

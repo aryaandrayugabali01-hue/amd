@@ -2771,3 +2771,520 @@ a {
  * Root sizing is provided by MobileViewport.tsx. Do not widen the root to
  * 100vw here: that makes Android desktop-site mode scale the entire UI down.
  */
+
+
+/* AMD Quantum initial catalogue and real-ledger allocation calculator. */
+.dashboard-plan-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.product-status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  padding: 4px 8px;
+  border: 1px solid rgb(212 175 55 / 28%);
+  border-radius: 999px;
+  color: #f4ce77;
+  background: rgb(212 175 55 / 8%);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .35px;
+}
+.product-status-open {
+  color: #93f2d1;
+  border-color: rgb(85 230 176 / 30%);
+  background: rgb(85 230 176 / 8%);
+}
+.product-status-paused,
+.product-status-closed,
+.product-status-matured {
+  color: #c1cbd8;
+  border-color: rgb(192 199 209 / 24%);
+  background: rgb(255 255 255 / 5%);
+}
+.dashboard-plan-basic {
+  border-color: rgb(37 199 255 / 24%);
+}
+.dashboard-plan-pro {
+  border-color: rgb(0 242 255 / 32%);
+  box-shadow: inset 0 0 28px rgb(0 242 255 / 3%);
+}
+.dashboard-plan-vip {
+  border-color: rgb(212 175 55 / 35%);
+  background:
+    radial-gradient(circle at 100% 0%, rgb(212 175 55 / 10%), transparent 45%),
+    linear-gradient(145deg, #10233b, #071626 78%);
+}
+.dashboard-plan-vip .dashboard-plan-heading h3 {
+  color: #f2d18a;
+}
+.dashboard-plan-vip .dashboard-plan-button {
+  border-color: rgb(212 175 55 / 45%);
+  color: #1a1304;
+  background: linear-gradient(100deg, #d9aa42, #ffe7a4);
+}
+.wallet-allocation-panel {
+  display: grid;
+  gap: 0;
+  padding: 12px;
+  border: 1px solid rgb(0 242 255 / 22%);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 100% 0%, rgb(0 242 255 / 8%), transparent 55%),
+    rgb(1 11 22 / 75%);
+}
+.wallet-allocation-panel > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgb(255 255 255 / 7%);
+}
+.wallet-allocation-panel > div:last-of-type {
+  border-bottom: 0;
+}
+.wallet-allocation-panel span {
+  color: var(--amd-silver-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.wallet-allocation-panel strong {
+  color: var(--amd-text-primary);
+  font-size: 11px;
+  font-weight: 850;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.wallet-allocation-panel > div:first-child strong {
+  color: var(--amd-neon-cyan);
+}
+.wallet-allocation-panel p,
+.wallet-ledger-note {
+  margin: 8px 0 0;
+  color: var(--amd-silver-muted);
+  font-size: 9px;
+  line-height: 1.6;
+}
+.product-preparation-note {
+  display: grid;
+  gap: 5px;
+  padding: 11px 12px;
+  border: 1px solid rgb(212 175 55 / 25%);
+  border-radius: 10px;
+  background: rgb(212 175 55 / 6%);
+}
+.product-preparation-note strong {
+  color: #f2d18a;
+  font-size: 10px;
+}
+.product-preparation-note span {
+  color: var(--amd-silver-muted);
+  font-size: 9px;
+  line-height: 1.6;
+}
+.dashboard-plan-button:disabled,
+.auth-submit:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  transform: none;
+}
+@media (max-width: 480px), screen and (max-device-width: 480px) {
+  .dashboard-plan-badges {
+    gap: 6px;
+  }
+  .product-status-pill {
+    min-height: 25px;
+    font-size: 9px;
+  }
+  .wallet-allocation-panel {
+    padding: 12px;
+  }
+  .wallet-allocation-panel span {
+    max-width: 48%;
+    font-size: 11px;
+  }
+  .wallet-allocation-panel strong {
+    font-size: 12px;
+  }
+  .wallet-allocation-panel p,
+  .wallet-ledger-note {
+    font-size: 10px;
+  }
+  .product-preparation-note strong {
+    font-size: 12px;
+  }
+  .product-preparation-note span {
+    font-size: 11px;
+  }
+}
+
+
+/* Premium mobile mockup language: Quantum Wealth, product art, and member identity. */
+.quantum-hero-visual {
+  position: relative;
+  width: min(100%, 540px);
+  min-height: 340px;
+  margin: 34px auto 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.quantum-visual-glow {
+  position: absolute;
+  inset: 12% 13%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(0 225 255 / 22%), rgb(0 95 190 / 8%) 45%, transparent 72%);
+  filter: blur(30px);
+  z-index: -1;
+}
+.quantum-orbit {
+  position: absolute;
+  width: 78%;
+  height: 42%;
+  border: 1px solid rgb(0 242 255 / 22%);
+  border-radius: 50%;
+  transform: rotate(-24deg);
+  box-shadow: 0 0 24px rgb(0 242 255 / 7%);
+}
+.quantum-orbit-two {
+  width: 66%;
+  height: 54%;
+  border-color: rgb(50 125 255 / 28%);
+  transform: rotate(54deg);
+}
+.quantum-chip {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  display: grid;
+  align-content: space-between;
+  padding: 17px;
+  border: 1px solid rgb(118 244 255 / 72%);
+  border-radius: 27px;
+  background:
+    linear-gradient(145deg, rgb(14 65 100 / 96%), rgb(4 20 42 / 97%) 52%, rgb(3 11 24 / 99%)),
+    #071a31;
+  box-shadow:
+    0 0 0 8px rgb(0 242 255 / 4%),
+    0 0 0 17px rgb(0 242 255 / 2%),
+    0 22px 65px rgb(0 0 0 / 65%),
+    inset 0 1px 0 rgb(255 255 255 / 25%),
+    inset 0 0 40px rgb(0 242 255 / 12%);
+  transform: perspective(650px) rotateX(13deg) rotateY(-17deg) rotateZ(-7deg);
+}
+.quantum-chip::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgb(0 242 255 / 27%);
+  border-radius: 20px;
+  background: repeating-linear-gradient(90deg, transparent 0 18px, rgb(0 242 255 / 5%) 19px 20px);
+  pointer-events: none;
+}
+.quantum-chip-top,
+.quantum-chip-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  color: #8defff;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1.7px;
+}
+.quantum-chip-mark {
+  position: relative;
+  z-index: 1;
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  border: 1px solid rgb(113 250 255 / 80%);
+  border-radius: 22px;
+  color: #d5fdff;
+  background:
+    radial-gradient(circle at 35% 25%, rgb(255 255 255 / 48%), transparent 24%),
+    linear-gradient(145deg, #20d9f4, #1269b2 48%, #071f41);
+  box-shadow: 0 0 32px rgb(0 242 255 / 38%), inset 0 0 22px rgb(255 255 255 / 20%);
+  font-size: 48px;
+  font-weight: 950;
+  text-shadow: 0 0 16px rgb(255 255 255 / 65%);
+}
+.quantum-chip-bottom { justify-content: center; color: #50dceb; }
+.quantum-float-tag {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1px solid rgb(0 242 255 / 26%);
+  border-radius: 9px;
+  color: #c9faff;
+  background: rgb(5 19 38 / 88%);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 35%);
+  backdrop-filter: blur(12px);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.quantum-float-tag i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #57e9c2;
+  box-shadow: 0 0 10px #57e9c2;
+}
+.quantum-float-left { top: 22%; left: 0; }
+.quantum-float-right { top: 32%; right: 0; }
+.quantum-float-bottom { bottom: 9%; left: 50%; transform: translateX(-50%); }
+.quantum-proof-card {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  padding: 12px 10px;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgb(12 36 61 / 85%), rgb(2 12 25 / 92%));
+  text-align: left;
+}
+.quantum-proof-card > span {
+  color: var(--quantum-neon, #00f2ff);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.quantum-proof-card strong { color: #effbff; font-size: 9px; }
+.quantum-proof-card small { color: #8095aa; font-size: 8px; }
+.landing-product-card {
+  overflow: hidden;
+  border: 1px solid rgb(0 242 255 / 17%);
+  border-radius: 23px;
+  background:
+    radial-gradient(circle at 100% 0%, rgb(0 242 255 / 8%), transparent 39%),
+    linear-gradient(150deg, #102943 0%, #071729 54%, #030b16 100%);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 24%);
+  transition: transform .2s ease, border-color .2s ease;
+}
+.landing-product-card:hover { transform: translateY(-3px); border-color: rgb(0 242 255 / 40%); }
+.landing-product-pro { border-color: rgb(0 205 255 / 32%); }
+.landing-product-vip { border-color: rgb(222 179 81 / 37%); background: radial-gradient(circle at 100% 0%, rgb(222 179 81 / 12%), transparent 42%), linear-gradient(150deg, #2a2b2b, #0d1928 60%, #050b14); }
+.landing-product-art {
+  position: relative;
+  height: 152px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 70%, rgb(0 242 255 / 25%), transparent 51%),
+    linear-gradient(135deg, #0d2e4c, #061426);
+}
+.landing-product-vip .landing-product-art { background: radial-gradient(ellipse at 50% 70%, rgb(225 179 85 / 26%), transparent 51%), linear-gradient(135deg, #302a20, #0b1625); }
+.landing-product-art-orbit {
+  position: absolute;
+  width: 145px;
+  height: 70px;
+  border: 1px solid rgb(72 233 255 / 55%);
+  border-radius: 50%;
+  transform: rotate(-25deg);
+  box-shadow: 0 0 28px rgb(0 242 255 / 18%);
+}
+.landing-product-art-core {
+  width: 78px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(162 250 255 / 80%);
+  border-radius: 20px;
+  color: #e0ffff;
+  background: linear-gradient(145deg, #27ddf3, #0f5d9c 55%, #09203e);
+  box-shadow: 0 0 35px rgb(0 242 255 / 28%), inset 0 0 18px rgb(255 255 255 / 18%);
+  font-size: 37px;
+  font-weight: 950;
+  transform: perspective(250px) rotateX(12deg) rotateY(-13deg) rotateZ(-8deg);
+}
+.landing-product-vip .landing-product-art-orbit { border-color: rgb(242 200 118 / 58%); }
+.landing-product-vip .landing-product-art-core { border-color: #f0d28f; color: #fff0c8; background: linear-gradient(145deg, #f5d58c, #9b6c25 60%, #3d2b18); box-shadow: 0 0 35px rgb(226 178 84 / 28%); }
+.landing-product-art-label {
+  position: absolute;
+  bottom: 12px;
+  left: 16px;
+  color: rgb(178 224 240 / 70%);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+.landing-product-content { padding: 18px; }
+.landing-product-status {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid rgb(224 180 88 / 32%);
+  border-radius: 999px;
+  color: #edcc83;
+  background: rgb(224 180 88 / 7%);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .5px;
+}
+.landing-product-metric {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  padding: 11px;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 11px;
+  background: rgb(0 0 0 / 18%);
+}
+.landing-product-metric span { color: #8599aa; font-size: 8px; }
+.landing-product-metric strong { color: #f2faff; font-size: 12px; font-variant-numeric: tabular-nums; }
+.landing-product-disabled {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(224 180 88 / 25%);
+  border-radius: 11px;
+  color: #d8c28c;
+  background: rgb(224 180 88 / 6%);
+  font-size: 9px;
+  font-weight: 800;
+  text-align: center;
+}
+.dashboard-plan-art {
+  position: relative;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  margin: -1px -1px 16px;
+  overflow: hidden;
+  border: 1px solid rgb(0 242 255 / 14%);
+  border-radius: 13px;
+  background: radial-gradient(ellipse at 50% 72%, rgb(0 242 255 / 21%), transparent 56%), linear-gradient(135deg, #102d49, #061324);
+}
+.dashboard-plan-vip .dashboard-plan-art { background: radial-gradient(ellipse at 50% 72%, rgb(223 179 85 / 23%), transparent 56%), linear-gradient(135deg, #302a20, #081424); border-color: rgb(223 179 85 / 24%); }
+.dashboard-plan-art-orbit { position: absolute; width: 115px; height: 51px; border: 1px solid rgb(0 242 255 / 52%); border-radius: 50%; transform: rotate(-24deg); }
+.dashboard-plan-art-core {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(170 249 255 / 80%);
+  border-radius: 15px;
+  color: #e1ffff;
+  background: linear-gradient(145deg, #2bdcf2, #12609b 58%, #071d39);
+  box-shadow: 0 0 25px rgb(0 242 255 / 24%);
+  font-size: 28px;
+  font-weight: 950;
+  transform: perspective(220px) rotateX(12deg) rotateY(-13deg) rotateZ(-7deg);
+}
+.dashboard-plan-vip .dashboard-plan-art-orbit { border-color: rgb(242 200 118 / 58%); }
+.dashboard-plan-vip .dashboard-plan-art-core { border-color: #f0d28f; color: #fff0c8; background: linear-gradient(145deg, #f5d58c, #9b6c25 60%, #3d2b18); }
+.dashboard-plan-art-label { position: absolute; left: 11px; bottom: 9px; color: #85bbcc; font-size: 7px; font-weight: 900; letter-spacing: 1.3px; }
+.profile-membership-panel {
+  position: relative;
+  overflow: hidden;
+  padding: 19px;
+  border: 1px solid rgb(0 242 255 / 23%);
+  border-radius: 21px;
+  background:
+    radial-gradient(circle at 100% 0%, rgb(0 242 255 / 13%), transparent 42%),
+    linear-gradient(145deg, #102b47, #071728 62%, #050e1b);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 22%);
+}
+.profile-membership-glow {
+  position: absolute;
+  width: 160px;
+  height: 160px;
+  right: -75px;
+  bottom: -95px;
+  border-radius: 50%;
+  background: rgb(0 242 255 / 14%);
+  filter: blur(28px);
+}
+.profile-membership-top,
+.profile-membership-footer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.profile-membership-top > span:first-child { color: #8aa6ba; font-size: 8px; font-weight: 900; letter-spacing: 1.7px; }
+.profile-membership-top .profile-status {
+  padding: 6px 8px;
+  border: 1px solid rgb(85 230 176 / 24%);
+  border-radius: 999px;
+  color: #9df2d1;
+  background: rgb(85 230 176 / 7%);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .5px;
+}
+.profile-membership-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 25px 0 22px;
+}
+.profile-membership-panel .profile-avatar {
+  width: 57px;
+  height: 57px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid rgb(155 245 255 / 58%);
+  border-radius: 18px;
+  color: #eaffff;
+  background: linear-gradient(145deg, #2dddf3, #0d5a96 65%, #08203d);
+  box-shadow: 0 0 22px rgb(0 242 255 / 17%);
+  font-size: 22px;
+  font-weight: 950;
+}
+.profile-membership-name { min-width: 0; display: grid; gap: 6px; }
+.profile-membership-name strong { color: #f2fbff; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.profile-membership-name span { color: #91a9bc; font-size: 10px; overflow-wrap: anywhere; }
+.profile-membership-footer {
+  padding-top: 13px;
+  border-top: 1px solid rgb(255 255 255 / 9%);
+}
+.profile-member-tier { color: #e5c47e; font-size: 8px; font-weight: 950; letter-spacing: 1.4px; }
+.profile-member-footnote { color: #748da2; font-size: 8px; text-align: right; }
+.profile-settings-panel {
+  margin-top: 18px;
+  padding: 17px;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #0c2137, #061322);
+}
+.profile-settings-heading { margin-bottom: 13px; }
+.profile-settings-heading .eyebrow { margin-bottom: 5px; }
+.profile-settings-heading h2 { margin: 0; color: #f2faff; font-size: 17px; font-weight: 850; }
+.profile-settings-heading > span { display: block; margin-top: 5px; color: #8197aa; font-size: 9px; line-height: 1.5; }
+.profile-settings-panel .settings-list { border: 0; background: transparent; }
+.profile-settings-panel .settings-row { padding-right: 0; padding-left: 0; border-bottom-color: rgb(255 255 255 / 7%); }
+.profile-settings-panel .settings-row:last-child { border-bottom: 0; }
+@media (max-width: 480px), screen and (max-device-width: 480px) {
+  .quantum-hero-visual { min-height: 295px; margin-top: 22px; }
+  .quantum-chip { width: 174px; height: 174px; padding: 14px; border-radius: 23px; }
+  .quantum-chip-mark { width: 75px; height: 75px; border-radius: 18px; font-size: 40px; }
+  .quantum-float-tag { max-width: 43%; padding: 8px; font-size: 6px; letter-spacing: .65px; }
+  .quantum-float-left { top: 18%; left: 0; }
+  .quantum-float-right { top: 28%; right: 0; }
+  .quantum-float-bottom { bottom: 5%; }
+  .quantum-proof-card { padding: 10px 7px; }
+  .quantum-proof-card strong { font-size: 8px; }
+  .quantum-proof-card small { font-size: 7px; }
+  .landing-product-art { height: 135px; }
+  .landing-product-content { padding: 16px; }
+  .dashboard-plan-art { height: 125px; }
+  .profile-membership-panel { padding: 17px; }
+  .profile-membership-top > span:first-child { max-width: 52%; font-size: 7px; letter-spacing: 1px; }
+  .profile-member-footnote { max-width: 55%; font-size: 7px; }
+  .profile-settings-panel { padding: 15px; }
+}

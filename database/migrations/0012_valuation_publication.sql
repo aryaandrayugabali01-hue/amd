@@ -73,6 +73,7 @@ AS $function$
       gen_random_uuid(), p_admin_id, 'publish_valuation',
       'investment_product', published.product_id,
       jsonb_build_object(
+        'productCode', product.code,
         'valuationId', published.id,
         'valuationDate', p_valuation_date,
         'navPerUnit', p_nav_per_unit,
@@ -80,10 +81,8 @@ AS $function$
         'sourceReference', NULLIF(BTRIM(p_source_reference), '')
       )
     FROM new_valuation published
+    JOIN investment_products product ON product.id = published.product_id
     RETURNING id
   )
   SELECT id FROM new_valuation
 $function$;
-REVOKE ALL ON FUNCTION publish_investment_valuation(
-  UUID, UUID, DATE, NUMERIC, BIGINT, VARCHAR, VARCHAR
-) FROM PUBLIC;

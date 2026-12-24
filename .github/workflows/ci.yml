@@ -163,7 +163,11 @@ jobs:
           grep -q 'grid-template-columns: minmax(0, 1fr);' src/styles/globals.css
           grep -q 'portfolio-summary-card' src/styles/globals.css
           grep -q 'dashboard-action strong' src/styles/globals.css
-          ! grep -q 'width: 100%;' <(sed -n '/Physical handset layout/,$p' src/styles/globals.css) || grep -q 'width: 100%;' src/styles/globals.css
+          if sed -n '/^\.mobile-viewport {/,/^}/p' src/styles/globals.css | grep -q 'width: 100%;'; then
+            echo "Mobile viewport root must retain a device-sized width"
+            exit 1
+          fi
+          grep -q 'min-height: var(--amd-mobile-viewport-height' src/styles/globals.css
 
           for path in /api/auth/me /api/finance/summary /api/finance/transactions /api/investments/profile /api/investments/portfolio /api/cash-movements /api/payments/deposit; do
             status=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$path")

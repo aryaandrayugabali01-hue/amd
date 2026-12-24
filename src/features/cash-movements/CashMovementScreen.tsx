@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect,useState,type FormEvent } from "react";
+import { useEffect,useRef,useState,type FormEvent } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { GoogleAuthLink } from "@/components/GoogleAuthLink";
 import { formatDate,formatIDR } from "@/lib/format";
+import { getOrCreateIdempotencyKey } from "@/lib/idempotency";
 
 type Direction = "deposit" | "withdrawal";
 
@@ -56,6 +57,7 @@ export function CashMovementScreen({
 }={}){
   const direction=initialDirection;
   const isDeposit=direction==="deposit";
+  const idempotencyKeysRef=useRef<Map<string,string>>(new Map());
   const [amount,setAmount]=useState("");
   const [destinationBank,setDestinationBank]=useState("");
   const [destinationAccountName,setDestinationAccountName]=useState("");
@@ -149,6 +151,30 @@ export function CashMovementScreen({
         throw new Error("Masukkan nominal dalam Rupiah dengan angka bulat.");
       }
 
+      const normalizedAmount=BigInt(amount).toString();
+      const depositSignature=JSON.stringify(["deposit",normalizedAmount]);
+      const withdrawalSignature=JSON.stringify([
+        "withdrawal",
+        normalizedAmount,
+        destinationBank.trim().toLowerCase(),
+        destinationAccountName.trim().toLowerCase(),
+        destinationAccountNumber.trim(),
+        referenceNote.trim()
+      ]);
+
+      if(!isDeposit){
+        const duplicateWithdrawal=requests.find(item=>
+          ["pending_review","approved"].includes(item.status)
+          &&item.amount===normalizedAmount
+          &&(item.destinationBank??"").trim().toLowerCase()===destinationBank.trim().toLowerCase()
+          &&(item.destinationAccountName??"").trim().toLowerCase()===destinationAccountName.trim().toLowerCase()
+          &&(item.destinationAccountNumber??"").trim()===destinationAccountNumber.trim()
+        );
+        if(duplicateWithdrawal){
+          throw new Error("Permintaan penarikan dengan nominal dan rekening yang sama masih menunggu proses.");
+        }
+      }
+
       if(isDeposit){
         if(!gatewayReady)throw new Error("Gateway Dipayuk belum dikonfigurasi.");
         const response=await fetch("/api/payments/deposit",{
@@ -156,13 +182,17 @@ export function CashMovementScreen({
           headers:{"Content-Type":"application/json"},
           credentials:"same-origin",
           body:JSON.stringify({
-            amount,
-            idempotencyKey:globalThis.crypto.randomUUID()
+            amount:normalizedAmount,
+            idempotencyKey:getOrCreateIdempotencyKey(idempotencyKeysRef.current,depositSignature)
           })
         });
         const payload=await response.json().catch(()=>({}));
-        if(!response.ok)throw new Error(payload.error??"Tagihan QRIS belum dapat dibuat.");
+        if(!response.ok){
+          if(response.status<500)idempotencyKeysRef.current.delete(depositSignature);
+          throw new Error(payload.error??"Tagihan QRIS belum dapat dibuat.");
+        }
         if(payload.status==="paid"){
+          idempotencyKeysRef.current.delete(depositSignature);
           setNotice("Pembayaran sudah dikonfirmasi dan tercatat pada saldo wallet.");
           await load();
           return;
@@ -179,12 +209,13 @@ export function CashMovementScreen({
         if(payload.status==="pending"&&qrImage&&typeof payload.paymentIntentId==="string"){
           setPendingPayment({
             id:payload.paymentIntentId,
-            amount:String(payload.amount??amount),
+            amount:String(payload.amount??normalizedAmount),
             total:String(payload.total??payload.amount??amount),
             status:"pending",
             expiresAt:typeof payload.expiresAt==="string"?payload.expiresAt:null,
             qrImage
           });
+          idempotencyKeysRef.current.delete(depositSignature);
           return;
         }
         throw new Error("Kode QRIS belum tersedia untuk tagihan ini. Coba buat tagihan baru.");
@@ -196,16 +227,20 @@ export function CashMovementScreen({
         credentials:"same-origin",
         body:JSON.stringify({
           direction:"withdrawal",
-          amount,
+          amount:normalizedAmount,
           destinationBank,
           destinationAccountName,
           destinationAccountNumber,
           referenceNote,
-          idempotencyKey:globalThis.crypto.randomUUID()
+          idempotencyKey:getOrCreateIdempotencyKey(idempotencyKeysRef.current,withdrawalSignature)
         })
       });
       const payload=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(payload.error??"Permintaan penarikan gagal disimpan.");
+      if(!response.ok){
+        if(response.status<500)idempotencyKeysRef.current.delete(withdrawalSignature);
+        throw new Error(payload.error??"Permintaan penarikan gagal disimpan.");
+      }
+      idempotencyKeysRef.current.delete(withdrawalSignature);
       setAmount("");
       setReferenceNote("");
       setNotice(payload.message??"Permintaan penarikan berhasil dicatat.");

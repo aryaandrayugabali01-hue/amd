@@ -227,13 +227,13 @@ export function InvestmentsScreen(){
        <div><p className="eyebrow">{product.assetClass}</p><h3>{product.name}</h3></div>
        <div className="dashboard-plan-badges">
         <span className={`product-status-pill product-status-${product.status}`}>{productStatusLabel[product.status]??product.status}</span>
-        <span className="risk-pill">Risiko {riskLabel[product.riskLevel]??product.riskLevel}</span>
+        <span className="risk-pill">Risiko awal {riskLabel[product.riskLevel]??product.riskLevel}</span>
        </div>
       </div>
       <p className="dashboard-plan-description">{product.description}</p>
       <div className="dashboard-plan-metrics">
-       <div><span>Minimal investasi</span><strong>{formatIDR(product.minimumAmount)}</strong></div>
-       <div><span>Jangka waktu</span><strong>{product.termDays===null?"Belum ditentukan":`${product.termDays} hari`}</strong></div>
+       <div><span>Modal minimum (rencana)</span><strong>{formatIDR(product.minimumAmount)}</strong></div>
+       <div><span>Tenor rencana</span><strong>{product.termDays===null?"Belum ditentukan":`${product.termDays} hari`}</strong></div>
        <div><span>Valuasi resmi terakhir</span><strong>{product.latestNav??"Belum dipublikasikan"}</strong></div>
       </div>
       <p className="dashboard-plan-risk">{product.riskDisclosure}</p>
@@ -252,7 +252,7 @@ export function InvestmentsScreen(){
          <label className="risk-ack"><input type="checkbox" checked={riskAcknowledged} onChange={event=>setRiskAcknowledged(event.target.checked)}/><span>Saya telah membaca dan memahami informasi risiko produk.</span></label>
          {submitError&&<p className="form-error" role="alert">{submitError}</p>}
          <button className="auth-submit" disabled={submitting||!riskAcknowledged||walletLoading||Boolean(walletBalanceError)||!walletAmountCovered(walletBalance,amount)}>{submitting?"Mengirim...":"Kirim Permintaan Investasi"}</button>
-         <p className="wallet-ledger-note">Pengajuan dicatat untuk pemeriksaan. Saldo hanya berubah melalui proses ledger server yang terpisah.</p>
+         <p className="wallet-ledger-note">Pengajuan hanya dicatat untuk pemeriksaan. Dana belum dipotong atau dicadangkan; transaksi investasi menunggu alur pendanaan dan jurnal investasi yang terverifikasi.</p>
         </>:<div className="product-preparation-note"><strong>Produk belum menerima investasi</strong><span>Mandat aset, kustodian, dokumen penawaran, dan valuasi resmi belum dipublikasikan serta disetujui.</span></div>}
        </form>}
      </article>)}

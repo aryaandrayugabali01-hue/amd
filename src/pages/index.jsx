@@ -143,8 +143,8 @@ export default function LandingPage() {
         ) : (
           <div className="mt-9 grid gap-4">
             {products.map((product) => (
-              <article key={product.id} className={`landing-product-card landing-product-${product.code.toLowerCase()}`}>
-                <div className={`landing-product-art landing-product-art-${product.code.toLowerCase()}`}>
+              <article key={product.id} className={`landing-product-card landing-product-${product.code.toLowerCase().replace("quantum_", "")}`}>
+                <div className={`landing-product-art landing-product-art-${product.code.toLowerCase().replace("quantum_", "")}`}>
                   <span className="landing-product-art-orbit" />
                   <span className="landing-product-art-core">Q</span>
                   <span className="landing-product-art-label">AMD QUANTUM</span>

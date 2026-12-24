@@ -225,7 +225,10 @@ export function InvestmentsScreen(){
      {products.map(product=><article className={`dashboard-plan-card dashboard-plan-${product.code.toLowerCase().replace("quantum_","")}`} key={product.id}>
       <div className="dashboard-plan-heading">
        <div><p className="eyebrow">{product.assetClass}</p><h3>{product.name}</h3></div>
-       <span className="risk-pill">Risiko {riskLabel[product.riskLevel]??product.riskLevel}</span>
+       <div className="dashboard-plan-badges">
+        <span className={`product-status-pill product-status-${product.status}`}>{productStatusLabel[product.status]??product.status}</span>
+        <span className="risk-pill">Risiko {riskLabel[product.riskLevel]??product.riskLevel}</span>
+       </div>
       </div>
       <p className="dashboard-plan-description">{product.description}</p>
       <div className="dashboard-plan-metrics">

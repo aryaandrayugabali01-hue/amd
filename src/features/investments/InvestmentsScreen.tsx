@@ -84,7 +84,7 @@ export function InvestmentsScreen(){
   try{
     if(portfolioGuest)throw new Error("Masuk kembali untuk memeriksa portofolio akun.");
     if(portfolioError)throw new Error("Portofolio belum dapat diverifikasi. Muat ulang halaman sebelum mengajukan investasi.");
-    if(!/^\\d{1,13}$/.test(amount)||BigInt(amount)<=0n){
+    if(!/^\d{1,13}$/.test(amount)||BigInt(amount)<=0n){
       throw new Error("Masukkan nominal investasi dalam Rupiah dengan angka bulat.");
     }
     const normalizedAmount=BigInt(amount).toString();
@@ -106,7 +106,7 @@ export function InvestmentsScreen(){
       body:JSON.stringify({
         productId:product.id,amount:normalizedAmount,
         productRiskAcknowledged:riskAcknowledged,
-        idempotencyKey:getOrCreateIdempotencyKey(subscriptionRequestKeysRef.current,requestSignature)
+        idempotencyKey:requestKey
       })
     });
     const payload=await response.json().catch(()=>({}));

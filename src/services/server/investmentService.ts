@@ -182,6 +182,20 @@ export async function createSubscriptionRequest(input: {
     throw new Error("RISK_MISMATCH");
   }
 
+  const walletBalances = await queryRows<{ availableBalance: string }>(sql`
+    SELECT COALESCE(SUM(entry.credit - entry.debit), 0)::text AS "availableBalance"
+    FROM ledger_accounts account
+    JOIN ledger_entries entry ON entry.account_id = account.id
+    JOIN ledger_journals journal
+      ON journal.id = entry.journal_id
+     AND journal.status = 'posted'
+    WHERE account.owner_user_id = ${input.userId}
+      AND account.code = 'wallet_available'
+  `);
+  if (BigInt(walletBalances[0]?.availableBalance ?? "0") < BigInt(input.amount)) {
+    throw new Error("INSUFFICIENT_WALLET_BALANCE");
+  }
+
   const id = randomUUID();
   const rows = await queryRows<{ id: string; status: string }>(sql`
     INSERT INTO investment_subscriptions (

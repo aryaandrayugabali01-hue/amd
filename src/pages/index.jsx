@@ -36,7 +36,7 @@ export default function LandingPage() {
         <Link href="/" aria-label="AMD Quantum beranda" className="shrink-0">
           <Image src="/assets/amd-logo.svg" alt="AMD Quantum" width={210} height={63} priority className="h-9 w-auto" />
         </Link>
-        <div className="hidden items-center gap-8 text-sm font-semibold text-slate-400">
+        <div className="hidden items-center gap-8 text-sm font-semibold text-slate-400 md:flex">
           <a href="#about" className="transition hover:text-quantum-neon">Platform</a>
           <a href="#plans" className="transition hover:text-quantum-neon">Produk</a>
           <a href="#faq" className="transition hover:text-quantum-neon">FAQ</a>
@@ -61,11 +61,11 @@ export default function LandingPage() {
         <p className="mt-7 max-w-xl text-sm leading-7 text-slate-300">
           Satu ruang untuk meninjau produk, mengelola saldo aktual, dan memantau portofolio dengan informasi yang bersumber dari catatan akun.
         </p>
-        <div className="mt-10 flex w-full flex-col justify-center gap-3">
-          <Link href="/daftar" className="inline-flex min-h-14 items-center justify-center rounded-xl bg-quantum-neon px-8 text-sm font-extrabold text-quantum-dark shadow-[0_0_28px_rgba(0,242,255,0.2)] transition hover:-translate-y-0.5 hover:bg-white">
+        <div className="mt-10 flex w-full max-w-xl flex-col justify-center gap-3 sm:flex-row">
+          <Link href="/daftar" className="inline-flex min-h-14 w-full flex-1 items-center justify-center rounded-xl bg-quantum-neon px-8 text-sm font-extrabold text-quantum-dark shadow-[0_0_28px_rgba(0,242,255,0.2)] transition hover:-translate-y-0.5 hover:bg-white">
             Mulai Sekarang <span className="ml-3 text-lg" aria-hidden="true">→</span>
           </Link>
-          <a href="#plans" className="inline-flex min-h-14 items-center justify-center rounded-xl border border-white/15 bg-white/[0.035] px-8 text-sm font-bold text-white transition hover:border-quantum-neon/40 hover:text-quantum-neon">Lihat Produk</a>
+          <a href="#plans" className="inline-flex min-h-14 w-full flex-1 items-center justify-center rounded-xl border border-white/15 bg-white/[0.035] px-8 text-sm font-bold text-white transition hover:border-quantum-neon/40 hover:text-quantum-neon">Lihat Produk</a>
         </div>
         <p className="mt-7 max-w-xl text-[10px] leading-6 text-slate-500">
           Investasi memiliki risiko. Kinerja masa lalu bukan jaminan hasil mendatang.
@@ -101,7 +101,7 @@ export default function LandingPage() {
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight">Semua proses dalam satu alur yang tercatat.</h2>
             <p className="mt-4 text-sm leading-7 text-slate-400">Setiap informasi dan transaksi ditampilkan sesuai data yang tersedia pada sistem.</p>
           </div>
-          <div className="mt-12 grid gap-4">
+          <div className="mt-12 grid gap-4 md:grid-cols-3">
             <article className="rounded-2xl border border-white/10 bg-black/20 p-6 transition hover:border-quantum-neon/30">
               <div className="mb-5 grid h-12 w-12 place-items-center rounded-xl border border-quantum-neon/20 bg-quantum-neon/10 text-2xl text-quantum-neon">⌘</div>
               <h3 className="text-lg font-bold">Informasi produk</h3>
@@ -122,7 +122,7 @@ export default function LandingPage() {
       </section>
 
       <section id="plans" className="relative z-10 mx-auto max-w-7xl px-5 py-20">
-        <div className="flex flex-col justify-between gap-4">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="max-w-2xl">
             <p className="text-[9px] font-extrabold tracking-[0.22em] text-quantum-neon">AVAILABLE PRODUCTS</p>
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight">Produk investasi</h2>
@@ -141,7 +141,7 @@ export default function LandingPage() {
             <p className="mt-2 text-xs leading-6 text-slate-400">Produk akan tampil setelah informasi, valuasi, dan dokumen risikonya tersedia.</p>
           </div>
         ) : (
-          <div className="mt-9 grid gap-4">
+          <div className="mt-9 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {products.map((product) => (
               <article key={product.id} className={`landing-product-card landing-product-${product.code.toLowerCase().replace("quantum_", "")}`}>
                 <div className={`landing-product-art landing-product-art-${product.code.toLowerCase().replace("quantum_", "")}`}>
@@ -152,7 +152,7 @@ export default function LandingPage() {
                 <div className="landing-product-content">
                   <div className="flex items-start justify-between gap-3">
                     <div><p className="text-[8px] font-extrabold tracking-[0.18em] text-quantum-neon">QUANTUM SERIES</p><h3 className="mt-2 text-xl font-black text-white">{product.name}</h3></div>
-                    <span className="landing-product-status">{product.status === "open" ? "TERSEDIA" : "PERSIAPAN"}</span>
+                    <span className="landing-product-status">{product.status === "open" ? "TERSEDIA" : product.catalogVisible && product.status === "draft" ? "DITERBITKAN" : "PERSIAPAN"}</span>
                   </div>
                   <p className="mt-4 min-h-[58px] text-xs leading-6 text-slate-400">{product.description}</p>
                   <div className="mt-5 grid grid-cols-2 gap-2">
@@ -166,7 +166,7 @@ export default function LandingPage() {
                   <p className="mt-4 text-[9px] leading-5 text-slate-500">{product.riskDisclosure}</p>
                   {product.status === "open"
                     ? <Link href="/masuk" className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-quantum-neon px-4 text-xs font-extrabold text-quantum-dark transition hover:bg-white">Lihat di dashboard</Link>
-                    : <div className="landing-product-disabled mt-5">Menunggu persetujuan mandat aset dan valuasi resmi</div>}
+                    : <div className="landing-product-disabled mt-5">Produk diterbitkan di katalog. Pembukaan penawaran menunggu valuasi unit resmi.</div>}
                 </div>
               </article>
             ))}

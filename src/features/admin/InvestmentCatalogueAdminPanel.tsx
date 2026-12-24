@@ -182,7 +182,7 @@ export function InvestmentCatalogueAdminPanel() {
                 </label>
                 <label className="form-field">
                   <span>NAV per unit (IDR)</span>
-                  <input type="text" inputMode="decimal" autoComplete="off" required maxLength={25} placeholder="Contoh format: 1.025,50000000" value={draft.navPerUnit} onChange={(event) => updateDraft(product.id, "navPerUnit", event.target.value.replace(",", "."))} />
+                  <input type="text" inputMode="decimal" autoComplete="off" required maxLength={25} placeholder="Contoh: 1025.50000000" value={draft.navPerUnit} onChange={(event) => updateDraft(product.id, "navPerUnit", event.target.value.replace(",", "."))} />
                 </label>
                 <label className="form-field">
                   <span>Total nilai aset (IDR)</span>

@@ -3472,9 +3472,4 @@ a {
   min-height: 46px;
   margin-top: 2px;
 }
-@media (max-width: 360px) {
-  .admin-product-card { padding: 12px; }
-  .admin-product-card-head h3 { font-size: 15px; }
-  .admin-product-facts > div,
-  .admin-published-metrics > div { padding: 8px 7px; }
-}
+

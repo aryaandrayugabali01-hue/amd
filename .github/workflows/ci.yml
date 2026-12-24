@@ -115,7 +115,7 @@ jobs:
           grep -q 'admin_audit_logs' database/migrations/0012_valuation_publication.sql
           grep -q 'InvestmentCatalogueAdminPanel' src/features/admin/AdminConsoleScreen.tsx
           grep -q 'valuation' src/app/api/admin/investment-products/'[productId]'/valuation/route.ts
-          grep -q 'status = \'open\'' src/services/server/investmentService.ts
+          grep -q "status = 'open'" src/services/server/investmentService.ts
 
           grep -q 'portfolio-overview-card' src/features/investments/InvestmentsScreen.tsx
           if grep -q 'max-width: 1024px' src/styles/globals.css; then

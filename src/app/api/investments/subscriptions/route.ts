@@ -26,7 +26,7 @@ export async function POST(request:Request) {
       userId:user.id,productId,amount,idempotencyKey:key,
       productRiskAcknowledged:true
     });
-    return NextResponse.json({subscription:result,message:"Permintaan tercatat dan menunggu peninjauan."},{status:201});
+    return NextResponse.json({subscription:result,message:"Permintaan tercatat dan menunggu peninjauan."},{status:result.duplicate===true?200:201});
   } catch(error) {
     const code=error instanceof Error?error.message:"";
     if(code==="PRODUCT_NOT_AVAILABLE") return jsonError("Produk tidak tersedia.",404);
